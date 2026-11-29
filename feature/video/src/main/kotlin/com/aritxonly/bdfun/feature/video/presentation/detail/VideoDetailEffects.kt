@@ -5,7 +5,9 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 
 @Composable
 fun BindVideoDetailEffects(
@@ -18,6 +20,7 @@ fun BindVideoDetailEffects(
     val controllers = holders.controllers
     val ui = holders.ui
     var fullscreen by ui.fullscreen
+    val scope = rememberCoroutineScope()
     BindVideoAuthor(detail, content.loggedIn, holders.metadata, controllers.interaction, ui, holders.description)
     LaunchedEffect(content.interaction) {
         val current = content.interaction
@@ -31,9 +34,11 @@ fun BindVideoDetailEffects(
             )
         }
     }
+    // 评论/弹幕是同一个 Activity 内的 pager 页；在这些页按返回先回简介，不能直接退出视频。
     BackHandler {
         when {
             fullscreen -> fullscreen = false
+            pager.currentPage != 0 -> scope.launch { pager.animateScrollToPage(0) }
             else -> actions.leaveVideo()
         }
     }

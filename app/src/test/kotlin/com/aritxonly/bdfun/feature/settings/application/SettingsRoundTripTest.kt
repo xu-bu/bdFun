@@ -100,6 +100,7 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("progressBarMode", 0, 1, { it.progressBarMode }, { s, v -> s.progressBarMode = v }),
             SettingCase("sponsorSkipMode", 1, 2, { it.sponsorSkipMode }, { s, v -> s.sponsorSkipMode = v }),
             SettingCase("hotDanmakuEnabled", true, false, { it.hotDanmakuEnabled }, { s, v -> s.hotDanmakuEnabled = v }),
+            SettingCase("danmakuBlockInteractions", true, false, { it.danmakuBlockInteractions }, { s, v -> s.danmakuBlockInteractions = v }),
             SettingCase("bluetoothLatencyMs", 100, 0, { it.bluetoothLatencyMs }, { s, v -> s.bluetoothLatencyMs = v }),
             SettingCase("sentHistoryEntry", true, false, { it.sentHistoryEntry }, { s, v -> s.sentHistoryEntry = v }),
             SettingCase("fontScale", 1f, 1.2f, { it.fontScale }, { s, v -> s.fontScale = v }),

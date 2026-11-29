@@ -216,9 +216,11 @@ class VideoActivity : ComponentActivity() {
             com.aritxonly.bdfun.ui.BackgroundPlayback.state
                 .map { it.playback.playWhenReady }.distinctUntilChanged()
                 .collect { playing ->
+                    // 进 PiP 后不再传 sourceRectHint：这里拿到的是小窗自身矩形，
+                    // 会覆盖入口矩形，并让系统重入状态随播放/暂停反复变化。
                     runCatching {
-                        setPictureInPictureParams(com.aritxonly.bdfun.ui.videoPictureInPictureParams(
-                            this@VideoActivity, playing, com.aritxonly.bdfun.ui.pipSourceRect(this@VideoActivity)))
+                        setPictureInPictureParams(
+                            com.aritxonly.bdfun.ui.videoPictureInPictureParams(this@VideoActivity, playing))
                     }
                 }
         }

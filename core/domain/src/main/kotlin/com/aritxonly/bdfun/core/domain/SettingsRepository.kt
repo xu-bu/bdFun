@@ -87,6 +87,8 @@ interface DanmakuSettings {
     var danmakuBlockFixed: Boolean
     var danmakuBlockColor: Boolean
     var danmakuBlockAdvanced: Boolean
+    /** 隐藏弹幕互动浮层（互动投票、打分等卡片），默认开启。 */
+    var danmakuBlockInteractions: Boolean
     var danmakuBlockCount: Boolean
     var danmakuKeywordFilter: Boolean
     var danmakuKeywords: Set<String>
