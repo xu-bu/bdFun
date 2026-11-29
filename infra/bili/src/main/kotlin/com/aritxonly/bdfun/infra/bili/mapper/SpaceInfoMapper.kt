@@ -7,6 +7,7 @@ import com.aritxonly.bdfun.core.model.user.SpaceInfo
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.core.domain.orderedSpaceBanners
+import com.aritxonly.bdfun.core.domain.normalizeSpaceBanner
 import com.aritxonly.bdfun.infra.bili.biliAvatar as avatar
 import com.aritxonly.bdfun.infra.bili.biliImage as image
 import org.json.JSONObject
@@ -109,7 +110,24 @@ internal fun spaceBannerCandidates(payload: JSONObject?, info: JSONObject): List
     val images = payload?.optJSONObject("images")
     val web = info.s("top_photo").ifBlank { info.optJSONObject("card")?.s("top_photo").orEmpty() }
         .ifBlank { info.optJSONObject("space")?.s("top_photo").orEmpty() }
-    // 只认 App 空间装扮图；网页版 top_photo 与收藏集 cover 的比例不适合通栏头图，仅作兜底。
-    return orderedSpaceBanners(web, images?.s("imgUrl").orEmpty(), images?.s("night_imgurl").orEmpty())
+    // 与 PiliPlus 的 TopImage.header 一致：收藏集装扮优先，其次日/夜空间装扮图，
+    // 网页版超宽 top_photo 只作最后兜底。
+    val collection = normalizeSpaceBanner(spaceCollectionBanner(images))
+    return (listOf(collection) + orderedSpaceBanners(
+        web, images?.s("imgUrl").orEmpty(), images?.s("night_imgurl").orEmpty(),
+    ))
+        .filter { it.isNotBlank() }
+        .distinct()
         .map(::image)
+}
+
+/** `images.collection_top_simple.top.result[]`：取 default_image，没有再退回收藏集封面。 */
+internal fun spaceCollectionBanner(images: JSONObject?): String {
+    val result = images?.optJSONObject("collection_top_simple")?.optJSONObject("top")
+        ?.optJSONArray("result") ?: return ""
+    val first = result.optJSONObject(0) ?: return ""
+    val defaultImage = first.optJSONObject("item")?.optJSONObject("image")
+        ?.let { it.s("default_image").ifBlank { it.s("defaultImage") } }
+        .orEmpty()
+    return defaultImage.ifBlank { first.s("cover") }
 }

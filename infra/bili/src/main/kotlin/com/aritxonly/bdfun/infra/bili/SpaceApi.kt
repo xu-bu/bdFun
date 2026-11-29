@@ -108,6 +108,13 @@ internal suspend fun BiliApiContext.spaceAppPayload(mid: Long): JSONObject? = wi
 
 /** 为 TA 充电的人数：使用 PiliPlus 同款 App 聚合接口的 elec.total。 */
 
+/** 只取头图要用的 App 空间装扮：不请求 acc/info，避免它的风控失败把整页头图带走。 */
+internal suspend fun BiliApiContext.spaceBannerDecoration(mid: Long): UserProfileDecoration =
+    withContext(Dispatchers.IO) {
+        val banners = spaceBannerCandidates(spaceAppPayload(mid), org.json.JSONObject())
+        UserProfileDecoration(banner = banners.firstOrNull().orEmpty(), bannerFallbacks = banners.drop(1))
+    }
+
 internal suspend fun BiliApiContext.spaceChargeCount(mid: Long): Long = withContext(Dispatchers.IO) {
     val payload = spaceAppPayload(mid) ?: return@withContext 0L
     readSpaceCharge(payload)

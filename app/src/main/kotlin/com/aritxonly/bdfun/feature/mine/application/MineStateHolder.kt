@@ -33,11 +33,20 @@ internal class MineStateHolder(
             val decoration = request { repository.decoration(profile.mid) }
             val previous = mutable.value.profile ?: profile
             val selected = nav ?: previous
-            val merged = selected.copy(decoration = decoration ?: previous.decoration, stats = selected.stats.copy(
+            val previousDecoration = previous.decoration
+            // 现在只取头图两支：认证/粉丝牌等沿用上一次，避免局部接口把整块资料清空。
+            val mergedDecoration = decoration?.let {
+                previousDecoration.copy(
+                    banner = it.banner.ifBlank { previousDecoration.banner },
+                    bannerFallbacks = it.bannerFallbacks.ifEmpty { previousDecoration.bannerFallbacks },
+                )
+            } ?: previousDecoration
+            val merged = selected.copy(decoration = mergedDecoration, stats = selected.stats.copy(
                 following = relation?.first ?: previous.following,
                 follower = relation?.second ?: previous.follower, likes = likes ?: previous.likes))
             mutable.value = MineUiState(merged)
-            cache.put(profile.mid, merged, startedAt)
+            // 装扮失败时不写缓存：否则接下来五分钟都会拿着一份没有头图的资料，看起来像"接口坏了"。
+            if (decoration != null) cache.put(profile.mid, merged, startedAt)
         } finally { mutable.value = mutable.value.copy(loading = false) }
     }
     private suspend fun <T> request(action: suspend () -> Outcome<T>): T? {

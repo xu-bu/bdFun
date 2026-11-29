@@ -131,6 +131,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun sendFeedComment(id: String, message: String) = api.sendFeedComment(id, message)
     suspend fun spaceChargeCount(mid: Long) = api.spaceChargeCount(mid)
     suspend fun space(mid: Long) = api.space(mid)
+    suspend fun spaceBannerDecoration(mid: Long) = api.spaceBannerDecoration(mid)
     suspend fun spaceSeasonsSeries(mid: Long) = api.spaceSeasonsSeries(mid)
     suspend fun spaceCollectionArchives( mid: Long, collection: SpaceSeason, ) = api.spaceCollectionArchives(mid, collection)
     suspend fun spaceVideos(mid: Long, page: Int, order: Int = 0) = api.spaceVideos(mid, page, order)
