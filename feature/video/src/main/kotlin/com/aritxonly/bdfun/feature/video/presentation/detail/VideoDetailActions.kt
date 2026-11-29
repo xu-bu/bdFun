@@ -58,9 +58,6 @@ class VideoDetailViewActions(
     }
 
     fun addWatchLater() = performInteraction { interactionController.watchLater() }
-    fun followFromDanmaku() {
-        if (!interactionController.state.value.followed) toggleFollow()
-    }
 
     fun toggleFollow() {
         val mid = detail?.ownerMid ?: video.ownerMid

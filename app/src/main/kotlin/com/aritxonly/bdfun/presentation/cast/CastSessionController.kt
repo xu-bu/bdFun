@@ -4,6 +4,7 @@ import com.aritxonly.bdfun.core.application.CastClient
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.core.common.AppError
 import com.aritxonly.bdfun.core.common.Outcome
+import com.aritxonly.bdfun.core.domain.DanmakuCloudConfig
 import com.aritxonly.bdfun.core.domain.VideoPlaybackRepository
 import com.aritxonly.bdfun.core.domain.VideoRepository
 import com.aritxonly.bdfun.core.domain.cast.NvaFrame
@@ -65,6 +66,7 @@ internal class CastSessionController(
     private val videoPlaybackRepository: VideoPlaybackRepository,
     private val accessKey: () -> String,
     private val clientFactory: () -> CastClient,
+    private val syncDanmakuConfig: suspend (DanmakuCloudConfig) -> Outcome<Unit>,
     private val scope: CoroutineScope,
 ) {
     private val mutable = MutableStateFlow(CastSessionState())
@@ -119,12 +121,15 @@ internal class CastSessionController(
      * 选中设备后调用：连接 → 取详情 → 从手机当前进度 Play → 拉弹幕 → 监听状态。
      * bvid/cid/startSec/quality 由视频页经路由传入，不再是会话构造参数。
      */
-    fun start(device: CastDevice, bvid: String, cid: Long, startSec: Int, quality: Int) {
+    fun start(
+        device: CastDevice, bvid: String, cid: Long, startSec: Int, quality: Int,
+        danmakuOn: Boolean, danmakuConfig: DanmakuCloudConfig,
+    ) {
         if (mutable.value.status == CastStatus.Connecting) return
         cleanup()
         mutable.value = CastSessionState(
             device = device, status = CastStatus.Connecting,
-            quality = quality, message = "正在连接电视…",
+            quality = quality, danmakuOn = danmakuOn, message = "正在连接电视…",
         )
         scope.launch {
             try {
@@ -149,6 +154,13 @@ internal class CastSessionController(
                 }
                 val effectiveCid = if (cid > 0) cid else detail.cid
 
+                // 电视按账号配置渲染自取弹幕：同步为描边，避免重墨样式在 TV 上显示成方框。
+                // 同步失败不能阻断投屏，只记日志。
+                when (val sync = syncDanmakuConfig(danmakuConfig)) {
+                    is Outcome.Failure -> TeakDebugLog.record("CAST", "弹幕样式同步失败：${errText(sync)}")
+                    is Outcome.Success -> Unit
+                }
+
                 // 3. 发 Play：aid/cid/清晰度/起始进度/凭据。电视自己取流。
                 // 起始进度取手机这一刻的播放位置（扫描期间用户可能又拖了），没有则退回路由值。
                 val liveSec = (phonePlayback?.refresh()?.positionMs ?: 0L).div(1000).toInt()
@@ -156,6 +168,7 @@ internal class CastSessionController(
                 val playPayload = nvaPlayPayload(
                     aid = detail.aid, cid = effectiveCid, quality = quality,
                     seekSec = effectiveStartSec, accessKey = accessKey(),
+                    danmakuOn = danmakuOn,
                 )
                 TeakDebugLog.record("CAST", "Play payload = $playPayload")
                 val play = nva.sendCommand("Play", playPayload)
@@ -168,6 +181,9 @@ internal class CastSessionController(
                     playing = true, positionSec = effectiveStartSec,
                     message = "已投屏到 ${device.name}，拖动手机进度可同步电视",
                 )
+                // 暂停态发起时手机也要走起来（保持静音），才能继续做主控并与电视同步。
+                // playWhenReady 才是用户暂停语义；playing 在缓冲中也会是 false，不能用来判断。
+                if (phonePlayback?.refresh()?.playWhenReady == false) phonePlayback?.play()
 
                 // 4. 拉弹幕，等进度推来时按时间逐条发送（TV 端需登录才显示）
                 when (val d = videoPlaybackRepository.danmaku(effectiveCid, detail.duration)) {

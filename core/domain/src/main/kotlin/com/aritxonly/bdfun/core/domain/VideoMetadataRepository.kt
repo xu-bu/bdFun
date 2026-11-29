@@ -25,8 +25,6 @@ interface VideoMetadataRepository {
     suspend fun sendDanmaku(post: DanmakuPost): Outcome<Long>
     suspend fun recallDanmaku(cid: Long, id: Long): Outcome<Unit>
     suspend fun specialDanmaku(aid: Long, cid: Long): Outcome<SpecialDanmakuPlayback>
-    suspend fun danmakuCommands(aid: Long, cid: Long): Outcome<List<DanmakuCommand>>
-    suspend fun submitDanmakuCommand(selection: DanmakuCommandSelection): Outcome<Unit>
     suspend fun danmakuRules(): Outcome<List<DanmakuCloudRule>>
     suspend fun addDanmakuRule(kind: DanmakuRuleKind, value: String): Outcome<DanmakuCloudRule>
     suspend fun syncDanmakuConfig(config: DanmakuCloudConfig): Outcome<Unit>

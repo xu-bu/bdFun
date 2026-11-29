@@ -18,6 +18,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoActivityTabs(
         onToggleDanmaku = {
             settings.danmakuOn = !settings.danmakuOn
             page.danmakuOn = settings.danmakuOn
+            // 投屏中同步电视弹幕开关；未投屏时会话内部有状态守卫。
+            page.dependencies.castSession.setDanmaku(settings.danmakuOn)
         },
     )
 }

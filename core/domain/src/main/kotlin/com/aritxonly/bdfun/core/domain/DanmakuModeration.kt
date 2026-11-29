@@ -34,6 +34,8 @@ data class DanmakuCloudConfig(
     val enabled: Boolean, val allowScroll: Boolean, val allowFixed: Boolean,
     val allowColor: Boolean, val allowSpecial: Boolean, val opacity: Float,
     val area: Float, val speed: Float, val fontScale: Float,
+    /** 0 重墨（电视端会显示成方框）、1 描边、2 45° 投影。投屏统一用描边。 */
+    val fontBorder: Int = 1,
 ) {
     companion object {
         fun from(settings: DanmakuSettings) = DanmakuCloudConfig(

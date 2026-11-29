@@ -148,6 +148,8 @@ internal class VideoFullscreenActionBindings(
         touch()
         settings.danmakuOn = !settings.danmakuOn
         VideoPageBus.danmakuOn = settings.danmakuOn
+        // 投屏中手机仍是主控，弹幕开关要同步到电视；未投屏时会话内部有状态守卫。
+        castSession.setDanmaku(settings.danmakuOn)
     }
 
     private val onAddWatchLater: () -> Unit = {

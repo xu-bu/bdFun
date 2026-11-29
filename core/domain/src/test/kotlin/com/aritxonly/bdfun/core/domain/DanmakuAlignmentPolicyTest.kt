@@ -12,6 +12,11 @@ class DanmakuAlignmentPolicyTest {
         assertNull(danmakuTimestampMs("2:15", 120_000L))
     }
 
+    @Test fun cloudConfigDefaultsToOutlineBorderForCasting() {
+        val config = DanmakuCloudConfig(true, true, true, true, true, 1f, 1f, 1f, 1f)
+        assertEquals(1, config.fontBorder)
+    }
+
     @Test fun cloudRulesKeepSenderKeywordAndRegexIndependent() {
         val matcher = DanmakuRuleMatcher(listOf(
             DanmakuCloudRule(1, DanmakuRuleKind.Sender, "a0bc"),
@@ -24,16 +29,5 @@ class DanmakuAlignmentPolicyTest {
         assertTrue(matcher.blocks(item("一条测试弹幕")))
         assertTrue(matcher.blocks(item("foo99")))
         assertFalse(matcher.blocks(item("foo")))
-    }
-
-    @Test fun commandWindowAndGradeSubmissionMatchServerSemantics() {
-        val grade = DanmakuCommand(1, DanmakuCommandKind.Grade, "打分", 1000, 3000,
-            interactionId = 10, options = listOf(DanmakuCommandOption(2, "1"), DanmakuCommandOption(4, "2")))
-        assertEquals(grade, activeDanmakuCommand(listOf(grade), emptySet(), 1000))
-        assertNull(activeDanmakuCommand(listOf(grade), emptySet(), 4000))
-        assertNull(activeDanmakuCommand(listOf(grade), setOf(grade.id), 1000))
-        assertTrue(DanmakuCommandSelection(1, 2, grade, 4).valid)
-        assertFalse(DanmakuCommandSelection(1, 2, grade, 3).valid)
-        assertFalse(DanmakuCommandSelection(1, 2, grade, 6).valid)
     }
 }

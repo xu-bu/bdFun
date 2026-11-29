@@ -33,6 +33,14 @@ class NvaPayloadsTest {
     }
 
     @Test
+    fun `Play payload 跟随手机弹幕开关`() {
+        val json = nvaPlayPayload(aid = 123L, cid = 456L, quality = 64, danmakuOn = false)
+        assertTrue(json.contains("\"isOpen\":\"false\""))
+        assertTrue(json.contains("\"io\":false"))
+        assertTrue(json.contains("\"danmakuSwitchSave\":false"))
+    }
+
+    @Test
     fun `弹幕内容里的引号与换行被转义`() {
         val item = DanmakuItem(timeMs = 1000, mode = 1, color = 16777215, size = 1f,
             text = "他说\"你好\"\n换行", id = 42)

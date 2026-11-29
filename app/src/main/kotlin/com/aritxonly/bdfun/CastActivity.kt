@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.aritxonly.bdfun.core.domain.DanmakuCloudConfig
 import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.bdfun.navigation.readRouteIntent
 import com.aritxonly.bdfun.presentation.cast.CastScreenRoute
@@ -46,7 +47,11 @@ class CastActivity : ComponentActivity() {
                 CastScreenRoute(
                     repository = AppGraph.castDeviceRepository,
                     session = session,
-                    onSelect = { device -> session.start(device, bvid, cid, startSec, quality) },
+                    onSelect = { device -> session.start(
+                        device, bvid, cid, startSec, quality,
+                        danmakuOn = settings.danmakuOn,
+                        danmakuConfig = DanmakuCloudConfig.from(settings),
+                    ) },
                 )
             }
         }

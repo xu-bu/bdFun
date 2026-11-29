@@ -69,7 +69,6 @@ open class SettingsBindings internal constructor(
     override var danmakuBlockFixed: Boolean by projection.property("dmBlockFixedState", { controller.danmakuBlockFixed }, { controller.danmakuBlockFixed = it })
     override var danmakuBlockColor: Boolean by projection.property("dmBlockColorState", { controller.danmakuBlockColor }, { controller.danmakuBlockColor = it })
     override var danmakuBlockAdvanced: Boolean by projection.property("dmBlockAdvancedState", { controller.danmakuBlockAdvanced }, { controller.danmakuBlockAdvanced = it })
-    override var danmakuBlockInteractions: Boolean by projection.property("dmBlockInteractionsState", { controller.danmakuBlockInteractions }, { controller.danmakuBlockInteractions = it })
     override var danmakuBlockCount: Boolean by projection.property("dmBlockCountState", { controller.danmakuBlockCount }, { controller.danmakuBlockCount = it })
     override var danmakuKeywordFilter: Boolean by projection.property("dmKeywordFilterState", { controller.danmakuKeywordFilter }, { controller.danmakuKeywordFilter = it })
     override var danmakuKeywords: Set<String> by projection.property("dmKeywordsState", { controller.danmakuKeywords }, { controller.danmakuKeywords = it })

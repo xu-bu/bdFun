@@ -7,6 +7,7 @@ import com.aritxonly.bdfun.core.domain.PlaybackProgressRepository
 import com.aritxonly.bdfun.core.domain.SentHistoryRepository
 import com.aritxonly.bdfun.feature.video.application.VideoStateFactory
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
+import com.aritxonly.bdfun.presentation.cast.CastSessionController
 
 /** 原生接缝由app组装，页面只使用当前显式依赖；延迟读取保持原初始化时机。 */
 internal class VideoPageDependencies(
@@ -19,6 +20,7 @@ internal class VideoPageDependencies(
     val createPlayback: (Context, Int) -> VideoPlaybackPlatform,
     val log: (String, String) -> Unit,
     val comments: CommentDependencies,
+    val castSession: CastSessionController,
 ) {
     val downloads get() = downloadsProvider()
     val sentHistory get() = sentHistoryProvider()

@@ -509,13 +509,6 @@
             "default": true
           },
           {
-            "pref_name": "dm_block_interactions",
-            "type": "switch",
-            "title": "隐藏视频内互动浮层",
-            "subtitle": "投票、打分等卡片不再遮挡画面",
-            "default": true
-          },
-          {
             "pref_name": "dm_low_refresh",
             "type": "switch",
             "title": "降低弹幕刷新率",

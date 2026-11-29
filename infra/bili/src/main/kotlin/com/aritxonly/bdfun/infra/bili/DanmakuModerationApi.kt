@@ -50,6 +50,8 @@ internal suspend fun BiliApiContext.syncDanmakuConfig(config: com.aritxonly.bdfu
                 "dmarea" to (config.area.coerceIn(0f, 1f) * 100).toInt().toString(),
                 "speedplus" to config.speed.coerceIn(0.4f, 1.6f).toString(),
                 "fontsize" to config.fontScale.coerceIn(0.51f, 1.6f).toString(),
+                // 电视端按账号配置渲染自取弹幕；重墨(0)会显示成方框，投屏时统一改描边(1)。
+                "fontborder" to config.fontBorder.coerceIn(0, 2).toString(),
                 "csrf" to csrf,
             ))
         } catch (error: BiliException) {

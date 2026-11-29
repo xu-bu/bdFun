@@ -46,8 +46,6 @@ internal class DanmakuSettingsStateHolder(
 
     private val dmBlockAdvancedState = stateCell("dmBlockAdvancedState", prefs.getBoolean("dm_block_advanced", false))
 
-    private val dmBlockInteractionsState = stateCell("dmBlockInteractionsState", prefs.getBoolean("dm_block_interactions", true))
-
     private val dmBlockCountState = stateCell("dmBlockCountState", prefs.getBoolean("dm_block_count", false))
 
     private val dmKeywordFilterState = stateCell("dmKeywordFilterState", prefs.getBoolean("dm_keyword_filter", false))
@@ -188,13 +186,6 @@ internal class DanmakuSettingsStateHolder(
         set(value) {
             dmBlockAdvancedState.value = value
             prefs.edit().putBoolean("dm_block_advanced", value).apply()
-        }
-
-    override var danmakuBlockInteractions: Boolean
-        get() = dmBlockInteractionsState.value
-        set(value) {
-            dmBlockInteractionsState.value = value
-            prefs.edit().putBoolean("dm_block_interactions", value).apply()
         }
 
     override var danmakuBlockCount: Boolean

@@ -57,8 +57,8 @@ internal class AppContainer(
         com.aritxonly.bdfun.presentation.cast.CastSessionController(
             videoRepository = videoRepository,
             videoPlaybackRepository = videoPlaybackRepository,
-            accessKey = castAccessKey,
-            clientFactory = ::createNvaClient,
+            accessKey = castAccessKey, clientFactory = ::createNvaClient,
+            syncDanmakuConfig = { config -> videoMetadataRepository.syncDanmakuConfig(config) },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         )
     }
@@ -357,7 +357,7 @@ internal class AppContainer(
             com.aritxonly.bdfun.ui.CommentDependencies(
                 com.aritxonly.bdfun.feature.comment.application.CommentStateFactory(
                     commentContentRepository, commentImageRepository, commentLikesStore),
-                session, commentLikes, commentLikesStore.generationState))
+                session, commentLikes, commentLikesStore.generationState), castSession)
     }
     fun close() { closed = true; homeSlot.close(); dynamicSlot.close(); videoReadCache.close(); settings.close(); presentationScope.cancel() }
     val sentHistory: SentHistoryStore? = context?.let { SentHistoryStore(it.applicationContext) }

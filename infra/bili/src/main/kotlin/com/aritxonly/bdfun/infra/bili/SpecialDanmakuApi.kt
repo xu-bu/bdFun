@@ -24,6 +24,16 @@ private const val MaxIndexedBytes = 48L * 1024 * 1024
 private const val MaxSpecialEntries = 20_000
 private val ContentRange = Regex("""bytes (\d+)-(\d+)/(\d+)""")
 
+internal suspend fun BiliApiContext.danmakuView(aid: Long, cid: Long): DanmakuProto.DmWebViewReply {
+    val request = Request.Builder().url("$BILI_API/x/v2/dm/web/view?type=1&oid=$cid&pid=$aid")
+        .header("User-Agent", BILI_UA).header("Referer", "https://www.bilibili.com/").build()
+    val bytes = http.await(request).use {
+        check(it.isSuccessful) { "弹幕元数据请求失败（${it.code}）" }
+        it.body?.bytes() ?: error("弹幕元数据为空")
+    }
+    return DanmakuProto.parseWebViewReply(bytes)
+}
+
 internal suspend fun BiliApiContext.specialDanmaku(aid: Long, cid: Long): SpecialDanmakuPlayback = withContext(Dispatchers.IO) {
     if (aid <= 0 || cid <= 0) return@withContext SpecialDanmakuPlayback { emptyList() }
     val ownHash = danmakuUserHash(mid)
