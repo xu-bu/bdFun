@@ -3,111 +3,145 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.teak.common.chrome.rememberManualProgress
 
 import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoPage
-import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
+/**
+ * 分 P 不再横滑：折叠态只占一行摘要，点开后是纵向列表。
+ * 展开状态按首集 cid 记忆，切到评论再回来不会丢；换成另一个视频则重新折叠。
+ */
 @Composable
 fun VideoPageStrip(
-    pages: List<com.aritxonly.bdfun.core.model.video.VideoPage>,
+    pages: List<VideoPage>,
     currentCid: Long,
-    onSelect: (com.aritxonly.bdfun.core.model.video.VideoPage) -> Unit,
+    onSelect: (VideoPage) -> Unit,
+) {
+    var expanded by remember(pages.firstOrNull()?.cid) { mutableStateOf(false) }
+    val currentIndex = pages.indexOfFirst { it.cid == currentCid }.coerceAtLeast(0) + 1
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LocalTeakContentColors.current.groupedBackground),
+    ) {
+        VideoPageStripHeader(pages.size, currentIndex, expanded) { expanded = !expanded }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            VideoPageStripList(pages, currentCid, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun VideoPageStripHeader(
+    count: Int, currentIndex: Int, expanded: Boolean, onToggle: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
-    val stripState = rememberLazyListState()
-    val leftAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (stripState.canScrollBackward) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(180),
-        label = "pageStripLeftMask",
-    )
-    val rightAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (stripState.canScrollForward) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(180),
-        label = "pageStripRightMask",
-    )
-    Box(modifier = Modifier.fillMaxWidth()) {
-        LazyRow(
-            state = stripState,
-            modifier = Modifier.fillMaxWidth(),
-            // 外层已经有 16dp；这里不再加，让第一个 P 的左边和合集圆角卡片左边缘对齐。
-            contentPadding = PaddingValues(horizontal = 0.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(items = pages, key = { it.cid }) { page ->
-                val active = page.cid == currentCid
-                Box(
-                    modifier = Modifier
-                        .width(150.dp)
-                        .height(54.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(LocalTeakContentColors.current.groupedBackground)
-                        .clickable(interactionSource = null, indication = null) { onSelect(page) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        text = page.part.ifBlank { "P${page.page}" },
-                        color = if (active) colors.primary else colors.onBackground,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        // 左右各 6dp 渐变，提示这里还能横向滑动；到最左/最右才淡出。
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(6.dp)
-                .height(54.dp)
-                .graphicsLayer { alpha = leftAlpha }
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(LocalTeakContentColors.current.background, LocalTeakContentColors.current.background.copy(alpha = 0f)),
-                    ),
-                ),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clickable(interactionSource = null, indication = null, onClick = onToggle)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "分P · 共 $count 集",
+            color = colors.onBackground,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(6.dp)
-                .height(54.dp)
-                .graphicsLayer { alpha = rightAlpha }
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(LocalTeakContentColors.current.background.copy(alpha = 0f), LocalTeakContentColors.current.background),
-                    ),
-                ),
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = "P$currentIndex/$count",
+            color = colors.primary,
+            fontSize = 12.sp,
+        )
+        ExpandChevron(expanded)
+    }
+}
+
+@Composable
+private fun VideoPageStripList(
+    pages: List<VideoPage>, currentCid: Long, onSelect: (VideoPage) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        itemsIndexed(pages, key = { _, page -> page.cid }) { index, page ->
+            VideoPageStripRow(index + 1, page, page.cid == currentCid, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun VideoPageStripRow(
+    index: Int, page: VideoPage, active: Boolean, onSelect: (VideoPage) -> Unit,
+) {
+    val colors = MiuixTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (active) colors.primary.copy(alpha = 0.14f) else LocalTeakContentColors.current.background)
+            .clickable(interactionSource = null, indication = null) { onSelect(page) }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "P$index",
+            color = if (active) colors.primary else colors.onBackground,
+            fontSize = 12.sp,
+            modifier = Modifier.width(34.dp),
+        )
+        Text(
+            text = page.part.ifBlank { "第 $index 集" },
+            color = if (active) colors.primary else colors.onBackground,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

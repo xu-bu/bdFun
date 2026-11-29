@@ -11,6 +11,11 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.aritxonly.bdfun.core.domain.update.AppVersion
+import com.aritxonly.bdfun.feature.update.application.UpdateStateHolder
+import com.aritxonly.bdfun.infra.bili.update.GithubUpdateRepository
+import kotlinx.coroutines.launch
 import com.aritxonly.bdfun.ui.SettingsDependencies
 import com.aritxonly.bdfun.ui.SettingsDestination
 import com.aritxonly.bdfun.ui.SettingsNavigation
@@ -20,10 +25,17 @@ import com.aritxonly.bdfun.ui.showToast
 @Composable
 internal fun SettingsScreenRoute(activity: ComponentActivity) {
     val dependencies = remember { SettingsDependencies(AppGraph::settingsCdnStateHolder, AppGraph.mineLayout, AppGraph.recommendationOptimizer) }
+    // 关于页主动检查复用更新页的同一个 holder：并发保护、版本过滤与错误文案都在那里。
+    val updateHolder = remember {
+        UpdateStateHolder(GithubUpdateRepository(),
+            AppVersion(BuildConfig.VERSION_NAME.removeSuffix("-debug"), BuildConfig.VERSION_CODE))
+    }
+    val updateScope = rememberCoroutineScope()
     SettingsScreen(AppGraph.settings,
         SettingsNavigation({ activity.finish() }, { AppGraph.logout(); activity.finish() },
             { destination -> openSettingsDestination(activity, destination) },
-            { url -> openSettingsWebLink(activity, url) }, { activity.showToast(it) }),
+            { url -> openSettingsWebLink(activity, url) }, { activity.showToast(it) },
+            { updateScope.launch { updateHolder.check() } }, updateHolder.state),
         dependencies, AppGraph.api.isLoggedIn, AppGraph.settings.indexed,
         extensions = recommendationSettingsExtensions(dependencies.recommendation) { activity.showToast(it) },
     )

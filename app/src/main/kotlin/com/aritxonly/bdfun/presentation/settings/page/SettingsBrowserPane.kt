@@ -67,7 +67,7 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
             val embedded = SettingsNavigation(navigation.onBack, session.browser::requestLogout, { destination ->
                 if (destination in settingsEmbeddedDestinations) session.browser.openDetail(destination.name)
                 else navigation.onAbout(destination)
-            }, navigation.onDeveloper, navigation.onNotify)
+            }, navigation.onDeveloper, navigation.onNotify, navigation.checkUpdate, navigation.updateState)
             val localRuntime = SettingsPageRuntime(runtime.settings, runtime.cdn, runtime.cdnState, embedded, runtime.scope,
                 runtime.onPickWallpaper, runtime.mineLayout, runtime.extensions)
             SettingsPaneScaffold(runtime, pane, title, back, detail != null,

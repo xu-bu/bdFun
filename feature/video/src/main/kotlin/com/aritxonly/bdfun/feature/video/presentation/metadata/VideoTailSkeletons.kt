@@ -26,15 +26,13 @@ import com.aritxonly.teak.common.skeleton.rememberTeakSkeletonSweep
 @Composable
 internal fun VideoPagesSkeleton() {
     val sweep = rememberTeakSkeletonSweep()
-    Row(
+    // 与折叠态的分 P 摘要行等高，数据到了直接原位替换。
+    androidx.compose.foundation.layout.Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        repeat(3) {
-            TeakSkeletonBlock(sweep, Modifier.width(150.dp).height(54.dp), RoundedCornerShape(10.dp))
-        }
+        TeakSkeletonBlock(sweep, Modifier.fillMaxWidth().height(54.dp), RoundedCornerShape(14.dp))
     }
 }
 

@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.feature.relations.application
 
 import com.aritxonly.bdfun.core.common.*
+import com.aritxonly.bdfun.core.domain.RelationFeedCache
 import com.aritxonly.bdfun.core.domain.RelationRepository
 import com.aritxonly.bdfun.core.model.user.*
 import kotlinx.coroutines.*
@@ -24,8 +25,51 @@ class RelationFeedStateHolderTest {
             follows += mid to followed; gate?.await(); return action
         }
     }
+    private class FakeCache : RelationFeedCache {
+        var rows: List<RelationUser> = emptyList()
+        var written: List<RelationUser> = emptyList()
+        val keys = mutableListOf<String>()
+        override suspend fun read(viewer: Long, target: Long, fans: Boolean, frequent: Boolean) =
+            Outcome.Success<List<RelationUser>>(rows).also { keys += "r:$viewer:$target:$fans:$frequent" }
+        override suspend fun write(viewer: Long, target: Long, fans: Boolean, frequent: Boolean,
+            items: List<RelationUser>): Outcome<Unit> {
+            keys += "w:$viewer:$target:$fans:$frequent"
+            written = items
+            return Outcome.Success(Unit)
+        }
+    }
     private fun holder(fake: Fake, owner: () -> Long? = { 1L }, loggedIn: () -> Boolean = { true }) =
         RelationFeedStateHolder(fake, 10, false, false, 1L, owner, loggedIn)
+    @Test fun cachedRowsShowBeforeNetworkAndNetworkRefreshesThem() = runBlocking {
+        val cached = RelationUser(3, "cached", "", "", 2)
+        val fresh = RelationUser(4, "fresh", "", "", 0)
+        val fake = Fake().apply {
+            gate = CompletableDeferred()
+            list = Outcome.Success(RelationPage(listOf(fresh), 1, null))
+        }
+        val cache = FakeCache().apply { rows = listOf(cached) }
+        val holder = RelationFeedStateHolder(fake, 10, false, false, 1L, { 1L }, { true }, cache = cache)
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.fetch(reset = true) }
+        assertEquals(listOf(cached), holder.items)
+        assertTrue(holder.loading)
+        fake.gate!!.complete(Unit); job.join()
+        assertEquals(listOf(fresh), holder.items)
+        assertEquals(listOf(fresh), cache.written)
+        assertTrue(cache.keys.any { it == "r:1:10:false:false" })
+        assertTrue(cache.keys.any { it == "w:1:10:false:false" })
+    }
+
+    @Test fun failedRefreshKeepsCachedRows() = runBlocking {
+        val cached = RelationUser(3, "cached", "", "", 2)
+        val fake = Fake().apply { list = Outcome.Failure(AppError.Unknown("offline")) }
+        val cache = FakeCache().apply { rows = listOf(cached) }
+        val holder = RelationFeedStateHolder(fake, 10, false, false, 1L, { 1L }, { true }, cache = cache)
+        holder.fetch(reset = true)
+        assertEquals(listOf(cached), holder.items)
+        assertNotNull(holder.error)
+        assertTrue(cache.written.isEmpty())
+    }
+
     @Test fun sameUidNewRevisionRejectsLateRowsBeforePageDisposal() = runBlocking {
         var revision = 1
         val fake = Fake().apply { gate = CompletableDeferred(); list = Outcome.Success(RelationPage(listOf(unknown), 1, null)) }

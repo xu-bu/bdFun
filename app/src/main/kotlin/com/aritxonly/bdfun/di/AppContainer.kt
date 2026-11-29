@@ -83,12 +83,12 @@ internal class AppContainer(
             liveReads, connection, playback, scope,
             { if (loginStatus.isLoggedIn()) session.value?.mid ?: 0L else 0L }, log = { LogCollector.record("LIVE", it) })
     val accountRepository: AccountRepository = BiliAccountRepository(api::nav, api::qrGenerate, api::qrPoll, api::logout)
+    private val relationFeedCache by lazy { createRelationFeedCache(context) }
     fun relationFeedStateHolder(mid: Long, fans: Boolean, frequent: Boolean): com.aritxonly.bdfun.feature.relations.application.RelationFeedStateHolder {
         val identity = sessionController.identity
         return com.aritxonly.bdfun.feature.relations.application.RelationFeedStateHolder(
             com.aritxonly.bdfun.infra.bili.BiliRelationRepository(api), mid, fans, frequent,
-            identity.mid, { sessionController.state.value.user?.mid }, { api.isLoggedIn },
-            { !closed && sessionController.identity == identity })
+            identity.mid, { sessionController.state.value.user?.mid }, { api.isLoggedIn }, { !closed && sessionController.identity == identity }, relationFeedCache)
     }
     fun createQrLogin() = com.aritxonly.bdfun.feature.login.application.QrLoginStateHolder(
         com.aritxonly.bdfun.infra.bili.BiliQrLoginRepository(api::qrGenerate, api::qrPoll))

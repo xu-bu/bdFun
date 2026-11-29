@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.feature.relations.application
 
 import com.aritxonly.bdfun.core.common.*
+import com.aritxonly.bdfun.core.domain.RelationFeedCache
 import com.aritxonly.bdfun.core.domain.RelationRepository
 import com.aritxonly.bdfun.core.model.user.RelationUser
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,7 +18,7 @@ data class RelationFeedState(val items: List<RelationUser> = emptyList(), val to
 internal class RelationFeedStateHolder(private val repository: RelationRepository,
     private val mid: Long, private val fans: Boolean, private val frequent: Boolean,
     private val owner: Long?, private val currentOwner: () -> Long?, private val isLoggedIn: () -> Boolean,
-    private val isCurrentOwner: () -> Boolean = { true }) {
+    private val isCurrentOwner: () -> Boolean = { true }, private val cache: RelationFeedCache? = null) {
     private val mutable = MutableStateFlow(RelationFeedState())
     val state = mutable.asStateFlow()
     val items get() = state.value.items
@@ -33,6 +34,13 @@ internal class RelationFeedStateHolder(private val repository: RelationRepositor
         if (!current() || loading) return
         val page = if (reset) 1 else nextPage ?: return
         mutable.update { it.copy(loading = true, error = null) }
+        if (reset && cache != null) {
+            // 先摆出上次列表实现秒开；网络照常请求，失败也不清掉这批行。
+            val cached = (cache.read(owner ?: 0L, mid, fans, frequent) as? Outcome.Success)?.value.orEmpty()
+            if (current() && cached.isNotEmpty()) {
+                mutable.update { it.copy(items = cached, total = cached.size, nextPage = 1) }
+            }
+        }
         retryReset = reset
         try {
             val result = repository.users(mid, fans, page, frequent)
@@ -47,6 +55,9 @@ internal class RelationFeedStateHolder(private val repository: RelationRepositor
                 }
                 is Outcome.Failure -> current.copy(error = result.error.relationMessage())
             } }
+            if (reset && current() && result is Outcome.Success) {
+                cache?.write(owner ?: 0L, mid, fans, frequent, mutable.value.items.take(20))
+            }
         } finally { mutable.update { it.copy(loading = false) } }
     }
     suspend fun retry() = fetch(retryReset)

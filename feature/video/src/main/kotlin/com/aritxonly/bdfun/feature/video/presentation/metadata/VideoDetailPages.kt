@@ -18,7 +18,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailPages(
     }
     if (detail.pages.size > 1) {
         item(key = "pages-card") {
-            // 分 P 不要整体背景：每个 P 自己一张白色圆角卡片。
+            // 分 P 折叠态是一张圆角摘要卡，展开后内部每行再独立着色。
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
