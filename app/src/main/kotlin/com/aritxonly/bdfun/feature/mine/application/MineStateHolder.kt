@@ -30,7 +30,12 @@ internal class MineStateHolder(
             val nav = request { repository.profile() }
             val relation = request { repository.relationStat(profile.mid) }
             val likes = request { repository.likes(profile.mid) }
-            val decoration = request { repository.decoration(profile.mid) }
+            // 装扮请求本身成功就够了：值可能是 null（没有装扮），也应当写缓存；
+            // 只有请求失败时才跳过缓存，免得把"没头图"粘住五分钟。
+            checkActive()
+            val decorationOutcome = repository.decoration(profile.mid)
+            checkActive()
+            val decoration = (decorationOutcome as? Outcome.Success)?.value
             val previous = mutable.value.profile ?: profile
             val selected = nav ?: previous
             val previousDecoration = previous.decoration
@@ -46,7 +51,7 @@ internal class MineStateHolder(
                 follower = relation?.second ?: previous.follower, likes = likes ?: previous.likes))
             mutable.value = MineUiState(merged)
             // 装扮失败时不写缓存：否则接下来五分钟都会拿着一份没有头图的资料，看起来像"接口坏了"。
-            if (decoration != null) cache.put(profile.mid, merged, startedAt)
+            if (decorationOutcome is Outcome.Success) cache.put(profile.mid, merged, startedAt)
         } finally { mutable.value = mutable.value.copy(loading = false) }
     }
     private suspend fun <T> request(action: suspend () -> Outcome<T>): T? {
