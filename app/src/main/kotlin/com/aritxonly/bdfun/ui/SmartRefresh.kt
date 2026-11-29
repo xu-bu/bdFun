@@ -1,9 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.domain.targetPlaybackRefreshRate
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.os.Build
 import android.os.SystemClock
 import android.view.Window
@@ -70,17 +67,11 @@ private class WindowRefreshStateHolder {
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 /** 挂在页面根节点：收集触摸 + 定时应用刷新率。 */
 @Composable
 fun Modifier.smartRefresh(enabled: Boolean): Modifier {
     val context = LocalContext.current
-    val activity = remember(context) { context.findActivity() }
+    val activity = remember(context) { context.findHostActivity() }
     val controller = remember(activity) { WindowRefreshStateHolder() }
     val playing = BackgroundPlayback.playing
     val fullscreen = BackgroundPlayback.fullscreen

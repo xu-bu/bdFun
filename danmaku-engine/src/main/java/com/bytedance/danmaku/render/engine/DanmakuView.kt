@@ -57,9 +57,17 @@ class DanmakuView @JvmOverloads constructor(context: Context,
         }
     }
 
+    /**
+     * 实际绘制的帧数，供调试页验证限帧结果。
+     * 只在真正 draw 时累加，所以它反映的是用户看到的更新次数，不是调度次数。
+     */
+    @Volatile
+    var renderedFrameCount: Long = 0L
+        private set
+
     /** 限制最大帧率；fps <= 0 表示不限制（跟随屏幕刷新率）。 */
     fun setMaxFrameRate(fps: Int) {
-        cadence.minIntervalNs = if (fps > 0) 1_000_000_000L / fps else 0L
+        cadence.setMaxFrameRate(fps)
     }
 
     internal fun requestRenderFrame(delayMs: Long = 0L) {
@@ -140,6 +148,7 @@ class DanmakuView @JvmOverloads constructor(context: Context,
     override fun draw(canvas: Canvas) {
         super.draw(canvas)
         controller.draw(this, canvas)
+        renderedFrameCount++
     }
 
     @SuppressLint("ClickableViewAccessibility")

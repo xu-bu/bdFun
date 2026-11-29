@@ -16,6 +16,8 @@ internal fun rememberPlayerRenderPorts(
     val context = LocalContext.current
     val page = LocalVideoPageState.current
     val settings = page.settings
+    // 全屏播放 60 / 全屏操作 120；半屏不锁，避免评论列表被压到 60。
+    BindPlayerWindowRefreshRate(playback, ui, presentation.fullscreen)
     val viewer = com.aritxonly.bdfun.AppGraph.session.value
     // 把手机播放器交给进程级投屏会话：投屏后静音、拖进度同步电视都靠它。
     DisposableEffect(playback) {
