@@ -26,15 +26,18 @@ internal fun playerInteractionModifier(
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val density = LocalDensity.current
     val controlTopPx = with(density) { (if (fullscreen) 64.dp else 32.dp).toPx() }
-    val controlBottomPx = with(density) { (if (fullscreen) 118.dp else 42.dp).toPx() }
+    // 半屏底部控件实际占 36dp 高 + 7dp 下边距，保留区覆盖到 44dp。
+    val controlBottomPx = with(density) { (if (fullscreen) 118.dp else 44.dp).toPx() }
     val panel by ui.fsPanel
     val input by ui.fsInputOpen
     val audioOnly by ui.fsAudioOnly
     val locked by ui.fsLocked
     return if (panel == FullscreenPanel.None && !input && !audioOnly && !locked) {
         Modifier.playerGestures(
-            VideoPlayerGestureBindings(context, audio, playback, ui, page, options, controlTopPx, controlBottomPx, onToggleFullscreen).create(),
+            VideoPlayerGestureBindings(context, audio, playback, ui, page, options,
+                !fullscreen, controlTopPx, controlBottomPx, onToggleFullscreen).create(),
             options.verticalGesturesEnabled,
+            compact = !fullscreen,
         )
     } else {
         Modifier
@@ -47,6 +50,7 @@ private class VideoPlayerGestureBindings(
     private val playback: PlaybackController,
     private val ui: VideoPlayerUiStateHolder,
     private val page: PlayerPageHost, private val options: PlayerGestureOptions,
+    private val compact: Boolean,
     private val controlTopPx: Float,
     private val controlBottomPx: Float,
     private val onToggleFullscreen: () -> Unit,
@@ -157,11 +161,17 @@ private class VideoPlayerGestureBindings(
         }
     }
 
-    // 控件可见时，顶部标题栏和底部控制条交给控件自己处理，
-    // 中间视频区域仍然可以单击/双击/拖动。
+    // 半屏控件可见时，顶部/底部控件带仍接收 down，但只把纵向滑动交给亮度/音量手势；
+    // 点击和横向拖动继续归控件。全屏保持原样，整条控件带完全让给控件。
+
+    private val retainControlsZone: (Offset, Float) -> Boolean = { position, height ->
+        compact && controlsVisible &&
+            (position.y < controlTopPx ||
+                position.y > height - controlBottomPx)
+    }
 
     private val ignoreDown: (Offset, Float) -> Boolean = { position, height ->
-        controlsVisible &&
+        controlsVisible && !retainControlsZone(position, height) &&
             (position.y < controlTopPx ||
                 position.y > height - controlBottomPx)
     }
@@ -190,6 +200,7 @@ private class VideoPlayerGestureBindings(
         onHorizontalDrag = onHorizontalDrag,
         onDragEnd = onDragEnd,
         ignoreDown = ignoreDown,
+        retainControlsZone = retainControlsZone,
         swipe = GestureSwipeCallbacks(
             centerSwipeEnabled, onCenterSwipe, boostSwipeEnabled, onBoostSwipe,
         ),

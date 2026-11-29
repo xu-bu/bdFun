@@ -35,6 +35,8 @@ internal data class GestureCallbacks(
     val ignoreDown: (Offset, Float) -> Boolean,
     val swipe: GestureSwipeCallbacks,
     val captureDanmaku: (Offset) -> PlayerDanmakuPress? = { null },
+    /** 控件保留区：依然接收 down，但只有确认是纵向滑动才由播放器接管，点击/横向交还控件。 */
+    val retainControlsZone: (Offset, Float) -> Boolean = { _, _ -> false },
 )
 
 internal data class GestureSwipeCallbacks(
@@ -45,7 +47,9 @@ internal data class GestureSwipeCallbacks(
 )
 
 @Composable
-internal fun Modifier.playerGestures(currentCallbacks: GestureCallbacks, verticalGesturesEnabled: () -> Boolean): Modifier {
+internal fun Modifier.playerGestures(
+    currentCallbacks: GestureCallbacks, verticalGesturesEnabled: () -> Boolean, compact: Boolean,
+): Modifier {
     val setting by rememberUpdatedState(verticalGesturesEnabled)
     val taps = remember { PlayerTapStateHolder() }
     val scope = rememberCoroutineScope()
@@ -54,10 +58,15 @@ internal fun Modifier.playerGestures(currentCallbacks: GestureCallbacks, vertica
     return pointerInput(Unit) {
         awaitEachGesture {
             detectPlayerGesture(awaitFirstDown(requireUnconsumed = false), scope, taps,
-                { setting() }) { callbacks }
+                { setting() }, { callbacks }, compact)
         }
     }
 }
+
+/** 纵向亮度/音量手势的 y 边界；半屏只避开极窄边缘，让画面底部也能起手。 */
+internal fun playerVerticalGestureAllowed(
+    y: Float, height: Float, topInset: Float, bottomInset: Float,
+): Boolean = y > topInset && y < height - bottomInset
 
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.detectPlayerGesture(
     down: androidx.compose.ui.input.pointer.PointerInputChange,
@@ -65,11 +74,13 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.det
     taps: PlayerTapStateHolder,
     verticalGesturesEnabled: () -> Boolean,
     callbacks: () -> GestureCallbacks,
+    compact: Boolean,
 ) {
     if (down.isConsumed || callbacks().ignoreDown(down.position, size.height.toFloat())) {
         drainPlayerTouches()
         return
     }
+    val controlsZone = callbacks().retainControlsZone(down.position, size.height.toFloat())
     // 系统返回手势区域：24dp 内完全放行，避免抢系统侧滑。
     val systemEdge = 24.dp.toPx()
     if (down.position.x < systemEdge || down.position.x > size.width - systemEdge) {
@@ -81,14 +92,14 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.det
         down.position.x > size.width * 0.72f -> false
         else -> null
     }
-    val smallPlayer = size.height < 320.dp.toPx()
+    val topInset = (if (compact) 8.dp else 80.dp).toPx()
+    val bottomInset = (if (compact) 8.dp else 100.dp).toPx()
     val verticalAllowed = verticalGesturesEnabled() && side != null &&
-        down.position.y > (if (smallPlayer) 24.dp.toPx() else 80.dp.toPx()) &&
-        down.position.y < size.height - (if (smallPlayer) 40.dp.toPx() else 100.dp.toPx())
+        playerVerticalGestureAllowed(down.position.y, size.height.toFloat(), topInset, bottomInset)
     val gesture = PlayerGestureSession(
         down.position, { size.width.toFloat() }, { viewConfiguration.touchSlop },
         side ?: (down.position.x < size.width / 2f), verticalAllowed, side == null,
-        scope, taps, callbacks,
+        scope, taps, callbacks, controlsZone = controlsZone,
     )
     val longPressJob = gesture.startLongPress()
     try {

@@ -24,6 +24,7 @@ internal class PlayerGestureSession(
     private val taps: PlayerTapStateHolder,
     private val callbacks: () -> GestureCallbacks,
     private val now: () -> Long = System::currentTimeMillis,
+    private val controlsZone: Boolean = false,
 ) {
     private var press = callbacks().captureDanmaku(initial)
     private var handedOff = false
@@ -32,6 +33,7 @@ internal class PlayerGestureSession(
     private var dragVertical = false
     private var centerSwipe = false
     private var centerSwipeDy = 0f
+    private var releasedToControls = false
     private var totalDy = 0f
     private var totalDx = 0f
     private var previous = initial
@@ -83,6 +85,7 @@ internal class PlayerGestureSession(
     }
 
     fun move(position: Offset, consume: () -> Unit) {
+        if (releasedToControls) return
         totalDx += position.x - previous.x
         totalDy += position.y - previous.y
         previous = position
@@ -100,6 +103,14 @@ internal class PlayerGestureSession(
             dragVertical = !horizontal && verticalAllowed
             centerSwipe = !horizontal && centerZone && callbacks().swipe.centerSwipeEnabled
             longPressJob.cancel()
+            // 控件区只在确认纵向滑动时接管；横向/切全屏仍交还原控件（如进度条、按钮）。
+            if (controlsZone && !dragVertical) {
+                releasedToControls = true
+                dragged = true
+                horizontal = false
+                centerSwipe = false
+                return
+            }
             if (!centerSwipe) callbacks().onDragStart(leftSide, horizontal, verticalAllowed)
         }
         if (dragged) {

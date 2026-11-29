@@ -97,6 +97,35 @@ class PlayerGestureSessionTest {
         assertEquals(listOf("double"), log)
         assertNull(taps.pending)
     }
+    @Test fun compactVerticalZoneReachesVideoBottom() {
+        assertTrue(playerVerticalGestureAllowed(190f, 200f, 8f, 8f))
+        assertFalse(playerVerticalGestureAllowed(192f, 200f, 8f, 8f))
+        assertFalse(playerVerticalGestureAllowed(4f, 200f, 8f, 8f))
+    }
+
+    @Test fun controlsZoneStillAcceptsVerticalDrag() = runBlocking {
+        val log = mutableListOf<String>()
+        val gesture = PlayerGestureSession(Offset(20f, 180f), { 200f }, { 10f }, true, true, false,
+            this, PlayerTapStateHolder(), { callbacks(log) }, controlsZone = true)
+        val job = gesture.startLongPress()
+        gesture.move(Offset(20f, 120f)) {}
+        gesture.released(); job.cancel(); gesture.finish(70f)
+        assertEquals(listOf("start:true:false:true", "vertical:-60.0", "end"), log)
+    }
+
+    @Test fun controlsZoneReleasesHorizontalDragToSeekBar() = runBlocking {
+        val log = mutableListOf<String>()
+        var consumed = 0
+        val gesture = PlayerGestureSession(Offset(20f, 180f), { 200f }, { 10f }, true, true, false,
+            this, PlayerTapStateHolder(), { callbacks(log) }, controlsZone = true)
+        val job = gesture.startLongPress()
+        gesture.move(Offset(60f, 180f)) { consumed++ }
+        gesture.move(Offset(90f, 180f)) { consumed++ }
+        gesture.released(); job.cancel(); gesture.finish(70f)
+        assertTrue(log.isEmpty())
+        assertEquals(0, consumed)
+    }
+
     @Test fun longPressConsumesMovementWithoutEnteringDragAndEndsOnce() = runBlocking {
         val log = mutableListOf<String>()
         val started = CompletableDeferred<Unit>()
