@@ -73,7 +73,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoScreenTail(
     val related = content.read.related
     videoDetailTail(detail, metaReady, currentCid, error, related,
         textColor, actions.onPage,
-        onRelated = actions.onRelated, slots = tailSlots)
+        onRelated = actions.onRelated, slots = tailSlots,
+        seasonFavored = actions.seasonFavored, onToggleSeasonFav = actions.onToggleSeasonFav)
 }
 
 @Composable

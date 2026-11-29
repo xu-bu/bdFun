@@ -27,6 +27,7 @@ internal fun VideoCollectionCard(
     currentCid: Long,
     slots: VideoDetailTailSlots,
     onSelect: (com.aritxonly.bdfun.core.model.video.VideoEpisode) -> Unit,
+    seasonFavored: Boolean = false, onToggleSeasonFav: () -> Unit = {},
 ) {
     val collectionColor = LocalTeakContentColors.current.groupedBackground
     val presentation = rememberVideoCollectionPresentation(title, episodes, currentCid)
@@ -38,7 +39,8 @@ internal fun VideoCollectionCard(
             .background(collectionColor),
     ) {
         VideoCollectionHeader(title, episodes.size, presentation.currentIndex, expansion.expanded,
-            onExpand = { expansion.expanded = !expansion.expanded }, onScroll = presentation.scrollTo)
+            onExpand = { expansion.expanded = !expansion.expanded }, onScroll = presentation.scrollTo,
+            seasonFavored = seasonFavored, onToggleSeasonFav = onToggleSeasonFav)
         AnimatedVisibility(
             visible = expansion.expanded,
             enter = expandVertically() + fadeIn(),

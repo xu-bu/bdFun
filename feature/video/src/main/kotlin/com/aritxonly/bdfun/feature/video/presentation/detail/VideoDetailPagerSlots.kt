@@ -9,6 +9,8 @@ import com.aritxonly.bdfun.core.model.video.VideoPage
 class VideoMetadataVisuals(val appearance: VideoMetadataAppearance, val slots: VideoMetadataSlots)
 class VideoDetailRenderActions(
     val metadata: VideoMetadataActions, val onPage: (VideoPage) -> Unit, val onRelated: (VideoItem) -> Unit,
+    /** 合集订阅态与切换入口；非合集视频为 false，按钮不显示。 */
+    val seasonFavored: Boolean = false, val onToggleSeasonFav: () -> Unit = {},
 )
 class VideoDetailPagerSlots(
     val metadata: @Composable () -> VideoMetadataVisuals,

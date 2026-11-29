@@ -23,6 +23,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
             }),
         onPage = actions::switchPage,
         onRelated = { page.pauseAll(); navigateToVideo(context, it, fromVideoPage = true) },
+        seasonFavored = content.interaction.seasonFavored,
+        onToggleSeasonFav = actions::toggleSeasonFav,
     )
     VideoDetailContentPager(request, presentation, pager, inlineLayout, pageUi, description,
         content, renderActions, VideoDetailPagerSlots(

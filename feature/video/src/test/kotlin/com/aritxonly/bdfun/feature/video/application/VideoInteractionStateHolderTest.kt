@@ -49,6 +49,9 @@ class VideoInteractionStateHolderTest {
         var favoriteAction: suspend () -> Outcome<Boolean> = { Outcome.Success(true) }
         var foldersAction: suspend () -> Outcome<List<FavoriteFolder>> = { Outcome.Success(listOf(FavoriteFolder(1, "默认", 0, ""))) }
         var coinResult: Outcome<Unit> = Outcome.Success(Unit)
+        var seasonFavResult: Outcome<Boolean> = Outcome.Success(false)
+        var seasonFavAction: suspend () -> Outcome<Unit> = { Outcome.Success(Unit) }
+        var seasonFavCalls = mutableListOf<Pair<Long, Boolean>>()
         var calls = 0
         var removals = mutableListOf<Long>()
         override suspend fun like(aid: Long, enabled: Boolean): Outcome<Unit> { calls++; return likeAction() }
@@ -63,6 +66,11 @@ class VideoInteractionStateHolderTest {
             return favoriteAction()
         }
         override suspend fun removeFavorites(aid: Long, folderIds: Set<Long>): Outcome<Unit> = Outcome.Failure(AppError.Network("offline"))
+        override suspend fun seasonFav(bvid: String, aid: Long) = seasonFavResult
+        override suspend fun setSeasonFav(seasonId: Long, enabled: Boolean): Outcome<Unit> {
+            seasonFavCalls += seasonId to enabled
+            return seasonFavAction()
+        }
     }
     private fun holder(fake: Fake = Fake()) = VideoInteractionStateHolder(fake).apply { bind(detail) }
 
@@ -170,6 +178,44 @@ class VideoInteractionStateHolderTest {
         assertTrue(holder.state.value.favorited)
         assertEquals(11L, holder.state.value.likeCount)
         assertEquals(3L, holder.state.value.coinCount)
+    }
+
+    @Test fun seasonFavLoadAppliesOnlyToBoundVideo() = runBlocking {
+        val fake = Fake().apply { seasonFavResult = Outcome.Success(true) }
+        val holder = VideoInteractionStateHolder(fake)
+        holder.bind(detail.copy(info = detail.info.copy(collectionSeasonId = 9057050L)))
+        holder.loadSeasonFav()
+        assertTrue(holder.state.value.seasonFavored)
+        // 切到新单集后，旧请求结果不能回写。
+        holder.bind(detail.copy(bvid = "two", aid = 43,
+            info = detail.info.copy(collectionSeasonId = 1L)))
+        fake.seasonFavResult = Outcome.Success(false)
+        holder.loadSeasonFav()
+        assertFalse(holder.state.value.seasonFavored)
+    }
+
+    @Test fun nonCollectionVideoIgnoresSeasonFav() = runBlocking {
+        val fake = Fake().apply { seasonFavResult = Outcome.Success(true) }
+        val holder = holder(fake)
+        holder.loadSeasonFav()
+        assertNull(holder.toggleSeasonFav())
+        assertFalse(holder.state.value.seasonFavored)
+        assertTrue(fake.seasonFavCalls.isEmpty())
+    }
+
+    @Test fun toggleSeasonFavUsesSeasonIdAndRollsBackOnFailure() = runBlocking {
+        val fake = Fake().apply {
+            seasonFavResult = Outcome.Success(true)
+            seasonFavAction = { Outcome.Failure(AppError.Network("offline")) }
+        }
+        val holder = VideoInteractionStateHolder(fake)
+        holder.bind(detail.copy(info = detail.info.copy(collectionSeasonId = 9057050L)))
+        holder.loadSeasonFav()
+        assertTrue(holder.state.value.seasonFavored)
+        assertEquals("offline", holder.toggleSeasonFav())
+        assertEquals(listOf(9057050L to false), fake.seasonFavCalls)
+        assertTrue(holder.state.value.seasonFavored)
+        assertFalse(holder.state.value.busy)
     }
 
     @Test fun declinedWatchLaterDoesNotReportSuccess() = runBlocking {

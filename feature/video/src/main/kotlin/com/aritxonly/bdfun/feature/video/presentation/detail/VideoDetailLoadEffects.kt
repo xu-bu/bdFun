@@ -147,6 +147,12 @@ fun BindVideoPageMetadata(
         interactionController.loadFavorites()
     }
 
+    // 合集订阅态：跟随当前单集读取，未登录或读取失败保持未订阅，不阻断页面。
+    LaunchedEffect(detail?.bvid, detail?.aid, loggedIn) {
+        val d = detail ?: return@LaunchedEffect
+        if (loggedIn && d.collectionSeasonId > 0L) interactionController.loadSeasonFav()
+    }
+
     // 预取失败时打开面板补齐，保持现有面板与提示方式。
     LaunchedEffect(ui.favSheet.value) {
         if (ui.favSheet.value && !interactionController.state.value.favoritesLoaded) interactionController.loadFavorites()

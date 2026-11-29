@@ -22,12 +22,15 @@ data class VideoInteractionState(
     val favoritesLoading get() = favorites.favoritesLoading
     val favoritesLoaded get() = favorites.favoritesLoaded
     val pendingFolder get() = favorites.pendingFolder
+    /** 当前视频所属 UGC 合集的订阅态；非合集视频恒为 false。 */
+    val seasonFavored get() = favorites.seasonFavored
 }
 
 data class VideoFavoriteState(
     val folders: List<FavoriteFolder> = emptyList(), val folderIds: Set<Long> = emptySet(),
     val favoritesLoading: Boolean = false, val favoritesLoaded: Boolean = false,
     val pendingFolder: Long? = null,
+    val seasonFavored: Boolean = false,
 )
 
 /** 写操作按视频隔离；失败或取消撤销乐观状态，旧单集响应不能回写当前单集。 */
@@ -54,6 +57,30 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
     fun relationToken(): Long = relationRevision
     fun restoreFollowed(value: Boolean, token: Long) {
         if (token == relationRevision) mutableState.update { it.copy(followed = value) }
+    }
+
+    /** 订阅态按当前视频读取；读取失败保持未订阅，旧单集响应不能回写新单集。 */
+    suspend fun loadSeasonFav() {
+        val detail = mutableState.value.detail ?: return
+        if (detail.collectionSeasonId <= 0L) return
+        val version = revision
+        val result = repository.seasonFav(detail.bvid, detail.aid)
+        if (version == revision && result is Outcome.Success) {
+            mutableState.update { it.copy(favorites = it.favorites.copy(seasonFavored = result.value)) }
+        }
+    }
+
+    /** 订阅/取消整个合集；失败或切换单集时撤销乐观状态。 */
+    suspend fun toggleSeasonFav(): String? {
+        val before = mutableState.value
+        val seasonId = before.detail?.collectionSeasonId ?: return null
+        if (seasonId <= 0L) return null
+        return optimistic(
+            { it.copy(favorites = it.favorites.copy(seasonFavored = !it.seasonFavored)) },
+            { repository.setSeasonFav(seasonId, it.seasonFavored) },
+            { if (it.seasonFavored) "已订阅合集" else "已取消订阅合集" },
+            "订阅合集失败",
+        )
     }
 
     suspend fun loadFavorites() {

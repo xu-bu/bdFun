@@ -10,6 +10,7 @@ import com.aritxonly.bdfun.core.model.video.VideoPage
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailCollection(
     detail: VideoDetail?, metaReady: Boolean, currentCid: Long, onPage: (VideoPage) -> Unit, slots: VideoDetailTailSlots,
+    seasonFavored: Boolean = false, onToggleSeasonFav: () -> Unit = {},
 ) {
     // 首屏先摆合集骨架；数据到了直接换内容，不再整卡上浮。
     if (detail == null || !metaReady) {
@@ -28,6 +29,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailCollectio
                     episodes = detail.episodes,
                     currentCid = currentCid,
                     slots = slots,
+                    seasonFavored = seasonFavored, onToggleSeasonFav = onToggleSeasonFav,
                     onSelect = { episode ->
                         val index = detail.episodes
                             .indexOf(episode)

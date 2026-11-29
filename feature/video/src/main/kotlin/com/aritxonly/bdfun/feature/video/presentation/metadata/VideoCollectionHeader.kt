@@ -28,6 +28,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun VideoCollectionHeader(
     title: String, count: Int, currentIndex: Int, expanded: Boolean,
     onExpand: () -> Unit, onScroll: (Int) -> Unit,
+    seasonFavored: Boolean = false, onToggleSeasonFav: () -> Unit = {},
 ) {
     val colors = MiuixTheme.colorScheme
         Row(
@@ -47,6 +48,8 @@ internal fun VideoCollectionHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
+            // 订阅整个合集：只占一个图标位，选中态用高亮色区分。
+            CollectionFavButton(seasonFavored, onToggleSeasonFav)
             // 一键回到顶部，紧贴在合集名称右边。
             CollectionScrollButton(LucideIcons.ArrowUpToLine) { onScroll(0) }
             // 一键到底：排在「一键到顶」右边。
@@ -64,6 +67,20 @@ internal fun VideoCollectionHeader(
             Spacer(Modifier.width(2.dp))
             ExpandChevron(expanded = expanded)
         }
+}
+
+@Composable
+private fun CollectionFavButton(favored: Boolean, onClick: () -> Unit) {
+    val tint = if (favored) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackgroundVariant
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        AppGlyph(LucideIcons.Star, tint, size = 14.dp)
+    }
 }
 
 @Composable

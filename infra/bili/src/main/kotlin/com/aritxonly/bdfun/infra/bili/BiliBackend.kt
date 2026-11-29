@@ -87,6 +87,8 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun dislikeVideo(aid: Long, dislike: Boolean = true) = api.dislikeVideo(aid, dislike)
     suspend fun coinVideo(aid: Long, count: Int, alsoLike: Boolean) = api.coinVideo(aid, count, alsoLike)
     suspend fun triple(aid: Long) = api.triple(aid)
+    suspend fun seasonFavState(bvid: String, aid: Long) = api.seasonFavState(bvid, aid)
+    suspend fun setSeasonFav(seasonId: Long, enabled: Boolean) = api.setSeasonFav(seasonId, enabled)
     suspend fun favoriteFolderIds(aid: Long) = api.favoriteFolderIds(aid)
     suspend fun setFavorite(aid: Long, folderId: Long, add: Boolean) = api.setFavorite(aid, folderId, add)
     suspend fun removeFavoriteAll(aid: Long, folderIds: Collection<Long>) = api.removeFavoriteAll(aid, folderIds)

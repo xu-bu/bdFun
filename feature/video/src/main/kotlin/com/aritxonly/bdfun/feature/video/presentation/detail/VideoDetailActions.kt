@@ -80,6 +80,9 @@ class VideoDetailViewActions(
     fun tripleAction() = performInteraction { interactionController.tripleAction() }
     fun toggleFolder(folderId: Long) = performInteraction { interactionController.toggleFolder(folderId) }
 
+    /** 合集订阅：未登录先提示，写失败由控制器回滚乐观状态。 */
+    fun toggleSeasonFav() = performInteraction { interactionController.toggleSeasonFav() }
+
     fun switchQuality(id: Int) {
         val d = detail ?: return
         if (!selectionController.selectQuality(id, host.progressMs)) return

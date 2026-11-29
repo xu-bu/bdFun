@@ -14,4 +14,8 @@ interface VideoActionsRepository {
     suspend fun folderIds(aid: Long): Outcome<Set<Long>>
     suspend fun setFavorite(aid: Long, folderId: Long, enabled: Boolean): Outcome<Boolean>
     suspend fun removeFavorites(aid: Long, folderIds: Set<Long>): Outcome<Unit>
+    /** 当前账号对视频所属 UGC 合集的订阅态；false 表示未订阅或未登录。 */
+    suspend fun seasonFav(bvid: String, aid: Long): Outcome<Boolean>
+    /** 订阅 / 取消订阅整个 UGC 合集，seasonId 取详情里的 collectionSeasonId。 */
+    suspend fun setSeasonFav(seasonId: Long, enabled: Boolean): Outcome<Unit>
 }

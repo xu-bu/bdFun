@@ -15,4 +15,7 @@ class BiliVideoActionsRepository(private val backend: BiliBackend) : VideoAction
         biliOutcome { backend.setFavorite(aid, folderId, enabled) }
     override suspend fun removeFavorites(aid: Long, folderIds: Set<Long>) =
         biliOutcome { backend.removeFavoriteAll(aid, folderIds); Unit }
+    override suspend fun seasonFav(bvid: String, aid: Long) = biliOutcome { backend.seasonFavState(bvid, aid) }
+    override suspend fun setSeasonFav(seasonId: Long, enabled: Boolean) =
+        biliOutcome { backend.setSeasonFav(seasonId, enabled) }
 }
