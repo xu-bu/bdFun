@@ -36,6 +36,8 @@ class Media3PlaybackController(
     private var lastSource: PlaybackSource? = null
     private var sourceRevision = 0L
     private var retryCount = 0
+    /** 每个新源只允许一次「丢弃续播位置从头播」的兜底，避免坏位置反复打挂播放器。 */
+    private var resumeFallbackTried = false
     private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var retryJob: Job? = null
     private var mediaKey: String? = null
@@ -54,7 +56,10 @@ class Media3PlaybackController(
             buffering.invalidate()
             val failure = PlaybackFailure(error.errorCodeName, error.message)
             mutableState.value = mutableState.value.copy(error = failure)
-            if (!retryNetworkFailure(failure)) listeners.forEach { it.onError(failure) }
+            if (retryNetworkFailure(failure)) return
+            // 越界续播位置引发的错误不属于网络类；丢弃位置从头再播一次。
+            if (retryWithoutResume()) return
+            listeners.forEach { it.onError(failure) }
         }
     }
     init {
@@ -88,15 +93,18 @@ class Media3PlaybackController(
 
     override fun prepare(source: PlaybackSource) = prepareSource(source, recovering = false)
 
-    private fun prepareSource(source: PlaybackSource, recovering: Boolean) {
+    private fun prepareSource(source: PlaybackSource, recovering: Boolean, fromStart: Boolean = false) {
         if (released) return
         if (!recovering) {
             sourceRevision++
             retryJob?.cancel()
             retryCount = 0
+            resumeFallbackTried = false
         }
         lastSource = source
-        val continued = continuePlaybackSource(mediaKey, source, refresh())
+        // 从头兜底时必须跳过同 mediaKey 的实时位置继承，否则坏位置会被原样带回。
+        val continued = if (fromStart) source.copy(resumePositionMs = 0L)
+        else continuePlaybackSource(mediaKey, source, refresh())
         buffering.begin(source.mediaKey ?: source.videoUrl)
         val http = DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(30_000).setUserAgent(source.userAgent).setDefaultRequestProperties(source.headers)
@@ -107,8 +115,10 @@ class Media3PlaybackController(
             ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(audioUrl)))
         mutableState.value = mutableState.value.copy(error = null)
         // 起始位置随媒体源一次提交，避免 prepare 后再 seek 短暂发布零进度。
+        // 位置必须在媒体时长内，否则合并源 seek 会直接失败（表现为根本播不了）。
         mediaKey = continued.mediaKey
-        player.setMediaSource(media, continued.resumePositionMs.coerceAtLeast(0))
+        val startMs = clampResumePositionMs(continued.resumePositionMs, continued.durationMs)
+        player.setMediaSource(media, startMs)
         player.prepare()
         player.playWhenReady = continued.autoPlay
         player.setPlaybackSpeed(continued.speed)
@@ -139,6 +149,25 @@ class Media3PlaybackController(
         }
         return true
     }
+
+    /**
+     * 续播位置越界/源异常时，Media3 会抛非网络类错误，网络重试白名单接不住，
+     * 于是直接走到「播放失败」。此时丢弃恢复位置从头重建一次源，至少保证能播。
+     * 每个源只兜底一次，避免坏位置反复触发。
+     */
+    private fun retryWithoutResume(): Boolean {
+        val source = lastSource ?: return false
+        if (resumeFallbackTried || source.resumePositionMs <= 0L) return false
+        resumeFallbackTried = true
+        val revision = sourceRevision
+        retryJob?.cancel()
+        retryJob = recoveryScope.launch {
+            if (released || revision != sourceRevision) return@launch
+            prepareSource(source, recovering = true, fromStart = true)
+        }
+        return true
+    }
+
     override fun play() { if (!released) { player.play(); refresh() } }
     override fun pause() { if (!released) { player.pause(); refresh() } }
     override fun seekTo(positionMs: Long) {

@@ -51,11 +51,14 @@ fun BindPlayerSource(
         val previousKey = ui.preparedMediaKey.value
         if (previousKey != null && previousKey != mediaKey) {
             // 切到下一集/分P前补记上一集：观看记录不受续播开关影响，续播进度仍按原开关保存。
-            val previous = previousKey.split(":")
-            val cid = previous.getOrNull(1)?.toLongOrNull() ?: 0L
+            // 与定时保存一致，时长未解析或出错时的位置不可信，避免写成越界续播位置。
             val tick = playback.refresh()
-            progress.recordWatch(previous[0], cid, tick.positionMs, tick.durationMs)
-            if (resumePlayback()) progress.save(previous[0], cid, tick.positionMs, tick.durationMs)
+            if (tick.durationMs > 0L && tick.error == null) {
+                val previous = previousKey.split(":")
+                val cid = previous.getOrNull(1)?.toLongOrNull() ?: 0L
+                progress.recordWatch(previous[0], cid, tick.positionMs, tick.durationMs)
+                if (resumePlayback()) progress.save(previous[0], cid, tick.positionMs, tick.durationMs)
+            }
         }
         val localResume = if (resumePlayback() && previousKey != mediaKey && resumePositionMs <= 0L) {
             progress.resumeFor(bvid, presentation.fullscreenInfo.currentCid)
@@ -65,6 +68,7 @@ fun BindPlayerSource(
             videoUrl = url, audioUrl = audioUrl, mediaKey = mediaKey,
             headers = mapOf("Referer" to "https://www.bilibili.com/video/$bvid/"), userAgent = playback.userAgent,
             resumePositionMs = if (resumePositionMs > 0L) resumePositionMs else localResume, autoPlay = autoPlay(), speed = speed,
+            durationMs = info?.durationMs ?: 0L,
         ))
     }
 

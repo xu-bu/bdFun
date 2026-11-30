@@ -47,11 +47,15 @@ fun BindPlayerProgressTracking(
             val now = System.currentTimeMillis()
             if (now - lastProgressSaveAt >= 10_000L) {
                 lastProgressSaveAt = now
-                ui.preparedMediaKey.value?.split(":")?.let { key ->
-                    val cid = key.getOrNull(1)?.toLongOrNull() ?: 0L
-                    // 观看记录（封面进度条/合集定位）不受「继续播放」开关影响；续播进度仍按原开关保存。
-                    progress.recordWatch(key[0], cid, positionMs, durationMs)
-                    if (resumePlayback()) progress.save(key[0], cid, positionMs, durationMs)
+                // 时长未解析（如起播瞬间的 00:00）或播放出错时的位置不可信，
+                // 写进去会成为下次起播的越界续播位置，导致根本播不了。
+                if (durationMs > 0L && tick.error == null) {
+                    ui.preparedMediaKey.value?.split(":")?.let { key ->
+                        val cid = key.getOrNull(1)?.toLongOrNull() ?: 0L
+                        // 观看记录（封面进度条/合集定位）不受「继续播放」开关影响；续播进度仍按原开关保存。
+                        progress.recordWatch(key[0], cid, positionMs, durationMs)
+                        if (resumePlayback()) progress.save(key[0], cid, positionMs, durationMs)
+                    }
                 }
             }
             // 独立协程保持原 300ms 轮询节奏，节流与 busy 由纯状态容器处理。

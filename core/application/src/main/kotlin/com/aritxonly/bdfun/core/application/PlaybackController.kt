@@ -15,6 +15,8 @@ data class PlaybackSource(
     val headers: Map<String, String> = emptyMap(), val userAgent: String,
     val resumePositionMs: Long = 0, val autoPlay: Boolean = true, val speed: Float = 1f,
     val mediaKey: String? = null,
+    /** 媒体时长，供起播前挡住越界续播位置；0 表示未知。 */
+    val durationMs: Long = 0,
 )
 
 /** 前台、后台和系统媒体控件共享传输控制，不暴露 Media3 或 Android 类型。 */

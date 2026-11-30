@@ -65,14 +65,17 @@ fun BindPlayerObserver(
             }
         }
         playback.addListener(listener)
-        onDispose {
+            onDispose {
             runCatching {
                 val tick = playback.refresh()
-                ui.preparedMediaKey.value?.split(":")?.let { key ->
-                    val cid = key.getOrNull(1)?.toLongOrNull() ?: 0L
-                    // 退出时补记一次观看记录（不受续播开关影响），续播进度仍按原开关保存。
-                    progress.recordWatch(key[0], cid, tick.positionMs, tick.durationMs)
-                    if (exit.resumePlayback()) progress.save(key[0], cid, tick.positionMs, tick.durationMs)
+                // 时长未解析或出错时的位置不可信，不写成下次的越界续播位置。
+                if (tick.durationMs > 0L && tick.error == null) {
+                    ui.preparedMediaKey.value?.split(":")?.let { key ->
+                        val cid = key.getOrNull(1)?.toLongOrNull() ?: 0L
+                        // 退出时补记一次观看记录（不受续播开关影响），续播进度仍按原开关保存。
+                        progress.recordWatch(key[0], cid, tick.positionMs, tick.durationMs)
+                        if (exit.resumePlayback()) progress.save(key[0], cid, tick.positionMs, tick.durationMs)
+                    }
                 }
             }
             playback.removeListener(listener)
