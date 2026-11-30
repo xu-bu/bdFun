@@ -31,6 +31,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun GridVideoContent(
     video: VideoItem, showOwner: Boolean, ownerClickEnabled: Boolean = true, onCacheVideo: ((VideoItem) -> Unit)? = null,
+    onUnfavoriteVideo: ((VideoItem) -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
@@ -82,11 +83,14 @@ internal fun GridVideoContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (onCacheVideo != null) VideoCardActionButtons(video, { onCacheVideo(video) })
+                if (onCacheVideo != null || onUnfavoriteVideo != null) VideoCardActionButtons(
+                    video, onCacheVideo?.let { callback -> { callback(video) } },
+                    onUnfavorite = onUnfavoriteVideo?.let { callback -> { callback(video) } })
             }
-        } else if (onCacheVideo != null) {
+        } else if (onCacheVideo != null || onUnfavoriteVideo != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                VideoCardActionButtons(video, { onCacheVideo(video) })
+                VideoCardActionButtons(video, onCacheVideo?.let { callback -> { callback(video) } },
+                    onUnfavorite = onUnfavoriteVideo?.let { callback -> { callback(video) } })
             }
         }
     }

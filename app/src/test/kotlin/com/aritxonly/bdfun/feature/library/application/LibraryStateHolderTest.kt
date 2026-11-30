@@ -78,6 +78,16 @@ class LibraryStateHolderTest {
         assertEquals(listOf(1L to 1L), source.removed)
     }
 
+    @Test fun unfavoriteInsideOpenedFolderUsesOpenedFolderId() = runBlocking {
+        val source = Fake(); source.videos = listOf(video(1))
+        val holder = LibraryStateHolder(source); holder.loadFavorites()
+        holder.openFolder(FavoriteFolder(9, "打开的夹", 1, ""))
+        holder.loadOpened()
+        assertEquals("已删除 1 项", holder.deleteSelected(0, setOf("BV1")))
+        assertEquals(listOf(1L to 9L), source.removed)
+        assertTrue(holder.state.value.favorites.opened!!.videos.isEmpty())
+    }
+
     @Test fun failedMoveKeepsSourceAndNeverDeletesAfterFailedAdd() = runBlocking {
         val source = Fake(); source.videos = listOf(video(1))
         val holder = LibraryStateHolder(source); holder.loadFavorites(); source.success = false

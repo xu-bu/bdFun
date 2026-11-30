@@ -43,6 +43,10 @@ internal data class LibraryModeContent(
 internal data class LibraryModeLayout(
     val mode: Int, val title: String, val showModeTabs: Boolean, val isActive: Boolean,
     val modeProgress: State<Float>, val scrollTopTick: Int, val entrance: LibraryEntranceRegistry,
+    /** 收藏页单卡取消收藏；避免 LibraryModeActions 构造参数超过 12 个上限。 */
+    val onUnfavorite: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit = {},
+    /** 长按卡片进入批量管理并选中该项。 */
+    val onEnterBatch: (String) -> Unit = {},
 )
 internal class LibraryModeActions(
     val owner: Any, val onSelectMode: (Int) -> Unit, val onToggleSelected: (String) -> Unit,

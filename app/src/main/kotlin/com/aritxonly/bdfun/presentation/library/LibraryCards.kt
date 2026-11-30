@@ -36,6 +36,8 @@ internal fun LibraryFavoriteCard(video: VideoItem, index: Int, content: LibraryM
         },
         selectionEnabled = batchMode,
         selected = video.bvid in selected,
+        onUnfavoriteVideo = layout.onUnfavorite.takeUnless { batchMode },
+        onLongClick = { if (!batchMode) layout.onEnterBatch(video.bvid) },
     )
     }
 }
@@ -73,6 +75,7 @@ internal fun LibraryHistoryCard(entry: HistoryItem, index: Int, content: Library
         },
         selectionEnabled = batchMode,
         selected = entry.bvid in selected,
+        onLongClick = { if (!batchMode) layout.onEnterBatch(entry.bvid) },
     )
     }
 }

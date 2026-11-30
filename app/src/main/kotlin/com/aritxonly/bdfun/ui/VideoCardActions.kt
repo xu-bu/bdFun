@@ -23,6 +23,7 @@ import com.kyant.shapes.Capsule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Download
 import top.yukonga.miuix.kmp.icon.extended.SearchDevice
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -32,12 +33,16 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 稍后再看图标与播放器「更多」面板一致（SearchDevice）。
  */
 @Composable
-internal fun VideoCardActionButtons(video: VideoItem, onCache: () -> Unit, modifier: Modifier = Modifier) {
+internal fun VideoCardActionButtons(
+    video: VideoItem, onCache: (() -> Unit)? = null, modifier: Modifier = Modifier,
+    onUnfavorite: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         VideoCardActionIcon(MiuixIcons.SearchDevice, "稍后再看") { addVideoToWatchLater(context, scope, video) }
-        VideoCardActionIcon(MiuixIcons.Download, "缓存", onCache)
+        if (onCache != null) VideoCardActionIcon(MiuixIcons.Download, "缓存", onCache)
+        if (onUnfavorite != null) VideoCardActionIcon(MiuixIcons.Delete, "取消收藏", onUnfavorite)
     }
 }
 

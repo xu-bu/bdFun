@@ -30,6 +30,8 @@ internal fun VideoGridCard(
     /** 非空时在信息区右下角显示「稍后再看 / 缓存」按钮（批量管理时隐藏）。 */
     onCacheVideo: ((VideoItem) -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    /** 非空时在信息区右下角显示「取消收藏」按钮（批量管理时隐藏）。 */
+    onUnfavoriteVideo: ((VideoItem) -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
 
@@ -40,6 +42,7 @@ internal fun VideoGridCard(
             .combinedClickable(interactionSource = null, indication = null, onClick = onClick, onLongClick = onLongClick),
     ) {
         GridVideoCover(video, progress, selectionEnabled, selected, reserveMeta)
-        GridVideoContent(video, showOwner, ownerClickEnabled, onCacheVideo.takeUnless { selectionEnabled })
+        GridVideoContent(video, showOwner, ownerClickEnabled, onCacheVideo.takeUnless { selectionEnabled },
+            onUnfavoriteVideo.takeUnless { selectionEnabled })
     }
 }

@@ -256,7 +256,7 @@
             "pref_name": "boost_default_speed",
             "type": "dropdown",
             "title": "长按默认倍率",
-            "default": 3,
+            "default": 2,
             "options": [
               {
                 "title": "1.5×",

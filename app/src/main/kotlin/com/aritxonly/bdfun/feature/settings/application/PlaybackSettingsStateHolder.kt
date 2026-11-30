@@ -94,7 +94,7 @@ internal class PlaybackSettingsStateHolder(
         stateCell("gestureBoostSwipeState", prefs.getBoolean("gesture_boost_swipe", true))
 
     private val boostDefaultSpeedState =
-        stateCell("boostDefaultSpeedState", prefs.getFloat("boost_default_speed", 3f))
+        stateCell("boostDefaultSpeedState", prefs.getFloat("boost_default_speed", 2f))
     /** 打开每个视频时的默认播放倍速。 */
 
     private val defaultPlaybackSpeedState =

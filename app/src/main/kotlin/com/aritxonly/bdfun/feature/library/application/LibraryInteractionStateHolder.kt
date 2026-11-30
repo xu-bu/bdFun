@@ -28,6 +28,8 @@ internal class LibraryInteractionStateHolder(
     fun close() { closed = true; observer.cancel() }
     fun pageChanged() { update { it.copy(selected = emptySet(), batchMode = false) } }
     fun toggleBatch() { update { it.copy(batchMode = !it.batchMode, selected = emptySet()) } }
+    /** 长按卡片进入批量管理并直接选中该项，一次更新避免中间态闪现。 */
+    fun enterBatch(id: String) { update { it.copy(batchMode = true, selected = setOf(id)) } }
     fun toggleSearch() { update { it.copy(searching = !it.searching, query = if (it.searching) "" else it.query) } }
     fun closeSearch() { update { it.copy(searching = false, query = "") } }
     fun dismissTransfer() { update { it.copy(transferMode = null) } }

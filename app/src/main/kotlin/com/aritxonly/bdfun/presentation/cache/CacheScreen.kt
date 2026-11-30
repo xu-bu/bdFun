@@ -128,6 +128,9 @@ private fun BoxScope.CacheManageBar(
             .align(Alignment.BottomEnd)
             .navigationBarsPadding()
             .padding(end = 16.dp, bottom = 14.dp),
+        // 主 Tab 位于主壳 layerBackdrop 录制树内，采样它会让玻璃节点递归采样自身，
+        // RenderThread 原生栈溢出闪退。管理条退化为纯色胶囊。
+        backdrop = null,
     )
 }
 

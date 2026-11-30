@@ -28,6 +28,17 @@ class LibraryInteractionStateHolderTest {
             assertTrue(h.state.value.selected.isEmpty()); assertTrue(h.back())
         }
     }
+    @Test fun longPressEntersBatchWithThatItemSelected() {
+        Fixture().use { f ->
+            val h = f.holder
+            h.enterBatch("BV2")
+            assertTrue(h.state.value.batchMode)
+            assertEquals(setOf("BV2"), h.state.value.selected)
+            h.toggleSelected("BV1")
+            h.enterBatch("BV3")
+            assertEquals(setOf("BV3"), h.state.value.selected)
+        }
+    }
     @Test fun pageChangeClearsOnlyBatchAndSelectionWhileSearchAndTransferRemain() {
         Fixture().use { f ->
             val h=f.holder; h.toggleSearch(); h.submitQuery("猫"); h.toggleBatch(); h.toggleSelected("BV1")

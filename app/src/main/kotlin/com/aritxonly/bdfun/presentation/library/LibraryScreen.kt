@@ -55,7 +55,8 @@ internal fun LibraryPagerPage(
     LibraryModePage(
         content = libraryModeContent(runtime.interaction, data, interaction, mode, recentOpened),
         layout = LibraryModeLayout(mode, runtime.request.title, runtime.request.fixedMode == null,
-            mode == runtime.currentMode, progress, runtime.presentation.scrollTopTick, runtime.dependencies.entrance),
+            mode == runtime.currentMode, progress, runtime.presentation.scrollTopTick, runtime.dependencies.entrance,
+            onUnfavorite = runtime::unfavorite, onEnterBatch = runtime.interaction::enterBatch),
         actions = LibraryModeActions(runtime.data, runtime::selectMode, runtime.interaction::toggleSelected,
             runtime::selectFolder, runtime.navigation.onOpenVideo, { runtime.loadMore(mode) }, runtime.dependencies.playbackQueue::set,
             runtime::selectSubTab, runtime::openFolder, runtime::closeFolder,

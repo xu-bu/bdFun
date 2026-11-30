@@ -94,7 +94,7 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("gestureCenterFullscreen", true, false, { it.gestureCenterFullscreen }, { s, v -> s.gestureCenterFullscreen = v }),
             SettingCase("gestureBoostSwipe", true, false, { it.gestureBoostSwipe }, { s, v -> s.gestureBoostSwipe = v }),
             SettingCase("defaultPlaybackSpeed", 1f, 1.5f, { it.defaultPlaybackSpeed }, { s, v -> s.defaultPlaybackSpeed = v }),
-            SettingCase("boostDefaultSpeed", 3f, 4f, { it.boostDefaultSpeed }, { s, v -> s.boostDefaultSpeed = v }),
+            SettingCase("boostDefaultSpeed", 2f, 4f, { it.boostDefaultSpeed }, { s, v -> s.boostDefaultSpeed = v }),
             SettingCase("showFullscreenTime", true, false, { it.showFullscreenTime }, { s, v -> s.showFullscreenTime = v }),
             SettingCase("showFullscreenActions", true, false, { it.showFullscreenActions }, { s, v -> s.showFullscreenActions = v }),
             SettingCase("progressBarMode", 0, 1, { it.progressBarMode }, { s, v -> s.progressBarMode = v }),
