@@ -21,7 +21,6 @@ import java.util.concurrent.ConcurrentLinkedQueue
  */
 /** 只用于 debug 日志：当前还活着的关键界面实例数量。 */
 object LiveCounters {
-    @Volatile var discInstances = 0
     @Volatile var spaceInstances = 0
     @Volatile var homeInstances = 0
 }
@@ -127,7 +126,6 @@ object FreezeWatchdog {
                     val maxMb = runtime.maxMemory() / (1024 * 1024)
                     enqueue(
                         "MEM used=${usedMb}MB max=${maxMb}MB " +
-                            "discs=${LiveCounters.discInstances} " +
                             "spaces=${LiveCounters.spaceInstances} " +
                             "homes=${LiveCounters.homeInstances}",
                     )

@@ -1,19 +1,12 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.navigateToVideo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.appMaterialColors
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.hyperDarkColors
@@ -21,7 +14,6 @@ import com.aritxonly.bdfun.hyperLightColors
 import com.aritxonly.teak.common.chrome.TeakPageChrome
 import com.aritxonly.teak.common.chrome.TeakPageScaffold
 import com.aritxonly.teak.common.chrome.TeakPageScrollState
-import com.aritxonly.teak.common.navigation.TeakFloatingTabBarDefaults
 import com.aritxonly.teak.common.theme.TeakTheme
 
 /**
@@ -36,7 +28,6 @@ import com.aritxonly.teak.common.theme.TeakTheme
 internal fun TeakActivityScaffold(
     settings: SettingsBindings, onBack: () -> Unit,
     options: ActivityPageOptions = ActivityPageOptions(),
-    disc: ActivityDiscOptions = ActivityDiscOptions(),
     slots: ActivityPageSlots = ActivityPageSlots(), pageState: TeakPageScrollState? = null,
     content: @Composable () -> Unit,
 ) {
@@ -49,16 +40,12 @@ internal fun TeakActivityScaffold(
     val titleAlwaysVisible = options.titleAlwaysVisible
     val barBlurFraction = options.barBlurFraction
     val topBarGlyphColor = options.topBarGlyphColor
-    val showBackgroundDisc = disc.showBackgroundDisc
-    val discLift = disc.discLift
-    val discEndPadding = disc.discEndPadding
     val topBarLeading = slots.topBarLeading
     val topBarCenter = slots.topBarCenter
     val topBarActions = slots.topBarActions
     val overlay = slots.overlay
     val menuOverlay = slots.menuOverlay
     PageChromeScope {
-    val discContext = LocalContext.current
     TeakBareTheme(settings) { _, materialColors ->
         TeakPageScaffold(
             title = title,
@@ -81,34 +68,6 @@ internal fun TeakActivityScaffold(
             overlay = {
                 if (showScrollTop) ScrollTopButton(settings)
                 overlay()
-                // 后台播放时，除了播放器页，其他任意页面也保留一张唱片。
-                if (!com.aritxonly.teak.common.chrome.isWideFoldTopBar() && showBackgroundDisc &&
-                    settings.showDiscAfterVideo &&
-                    BackgroundPlayback.active
-                ) {
-                    // 和首页完全同一份位置计算。
-                    val discPlacement = rememberDiscPlacement(settings, stackedInSearch = false)
-                    val endPadding = discEndPadding ?: discPlacement.endPadding
-                    // 页面上有底部控件、唱片必须抬升时，若「回到顶部」也占了右侧，就把唱片镜像到左侧。
-                    val mirrorToStart = discLift > 0.dp && showScrollTop &&
-                        settings.scrollTopEnabled && settings.scrollTopSide == 1
-                    BackgroundPlayDisc(
-                        settings = settings, dependencies = com.aritxonly.bdfun.AppGraph.discDependencies,
-                        modifier = Modifier
-                            .align(if (mirrorToStart) Alignment.BottomStart else Alignment.BottomEnd)
-                            .navigationBarsPadding()
-                            .padding(start = if (mirrorToStart) endPadding else 0.dp,
-                                end = if (mirrorToStart) 0.dp else endPadding)
-                            .graphicsLayer {
-                                // 外壳自带 8dp 透明留白，下移后视觉底边和首页一致。
-                                // HyperOS 4 的基线已与首页对齐，页面自己的抬升（如动态详情/设置搜索框）同样生效。
-                                translationY = discPlacement.bottomOffset.toPx() - discLift.toPx()
-                            },
-                        size = discPlacement.size,
-                    ) { video ->
-                        navigateToVideo(discContext, video)
-                    }
-                }
             },
             menuOverlay = menuOverlay,
             titleAlwaysVisible = titleAlwaysVisible,

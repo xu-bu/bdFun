@@ -218,7 +218,7 @@ class VideoDetailViewActions(
     private fun handOffIfNeeded() {
         // 从相关推荐进来、返回是回到上一个视频页时，不交棒给后台：
         // 上一页会自己续播，交棒只会造成两路声音。
-        if (settings.showDiscAfterVideo && !settings.stopOnVideoPageExit && !openedFromVideoPage) {
+        if (settings.continuePlaybackAfterVideo && !settings.stopOnVideoPageExit && !openedFromVideoPage) {
             host.requestHandOff()
         }
     }

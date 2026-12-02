@@ -161,7 +161,7 @@ class VideoActivity : ComponentActivity() {
         stopOrientationTracking()
     }
 
-    /** 退出视频：若设置选择「画中画」，先进入系统画中画；否则正常关闭并交给唱片。 */
+    /** 退出视频：若设置允许继续播放，先进入系统画中画；否则正常关闭。 */
     private fun exitVideoPage() {
         val s = AppGraph.settings
         if (s.stopOnVideoPageExit) {
@@ -175,7 +175,7 @@ class VideoActivity : ComponentActivity() {
         val snapshot = com.aritxonly.bdfun.ui.BackgroundPlayback.playbackSnapshot
         val stillLoading = snapshot.phase == PlaybackPhase.Idle && !snapshot.ready && snapshot.error == null
         if (com.aritxonly.bdfun.core.domain.shouldEnterPipOnExit(
-                s.showDiscAfterVideo, s.exitVideoControl == 0, snapshot.playWhenReady,
+                s.continuePlaybackAfterVideo, snapshot.playWhenReady,
                 stillLoading, s.autoPlay,
                 buffering = snapshot.phase == PlaybackPhase.Buffering,
                 ended = snapshot.phase == PlaybackPhase.Ended || snapshot.ended)) {
@@ -227,8 +227,8 @@ class VideoActivity : ComponentActivity() {
     }
 
     /**
-     * 关闭画中画页面：先取消离开时登记的唱片交接并暂停，再结束页面。
-     * 不取消交接的话，页面销毁时播放器会被交给唱片，声音继续（关闭小窗后仍在播 / 与新视频叠在一起）。
+     * 关闭画中画页面：先取消离开时登记的后台交接并暂停，再结束页面。
+     * 不取消交接的话，页面销毁时播放器会被交给后台，声音继续（关闭小窗后仍在播 / 与新视频叠在一起）。
      * 被新视频页替换时只 finish：新页面可能与它同任务，不能连任务一起移除。
      */
     private fun closePictureInPicturePage(removeTask: Boolean) {

@@ -4,9 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import com.aritxonly.bdfun.core.application.BackgroundPlaybackPort
 import com.aritxonly.bdfun.core.application.ForegroundPlaybackAttachment
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.core.application.PlaybackSource
+import com.aritxonly.bdfun.core.application.PlaybackSessionState
+import kotlinx.coroutines.flow.StateFlow
 import com.aritxonly.bdfun.core.model.video.VideoItemExtras
 import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -23,10 +26,11 @@ open class AndroidBackgroundPlayback(
     protected val session: com.aritxonly.bdfun.core.application.PlaybackSessionStateHolder,
     private val queue: com.aritxonly.bdfun.core.application.BackgroundQueueLoader,
     private val ports: BackgroundPlaybackPlatformPorts,
-) : com.aritxonly.bdfun.core.application.BackgroundDiscPlayback, ForegroundPlaybackAttachment {
+) : BackgroundPlaybackPort, ForegroundPlaybackAttachment {
 
     override val playbackSnapshot get() = session.controller?.refresh() ?: session.state.value.playback
-    override val state get() = session.state
+    /** 画中画与媒体会话据此同步播放/暂停图标。 */
+    val state: StateFlow<PlaybackSessionState> get() = session.state
     // app的Compose投影覆写这两个接缝，保持原读取与同步更新时机。
     protected open val snapshot get() = session.state.value
     protected open fun sync() {}
@@ -37,7 +41,7 @@ open class AndroidBackgroundPlayback(
     override val playing get() = snapshot.playback.playing
     override val positionMs get() = snapshot.playback.positionMs
     override val durationMs get() = snapshot.playback.durationMs
-    override var video: VideoItem?
+    var video: VideoItem?
         get() = snapshot.video
         set(value) { session.updateMetadata(value, title, author, cover); sync() }
     override var title: String
@@ -184,7 +188,7 @@ open class AndroidBackgroundPlayback(
         }
     }
 
-    override fun boostStart() {
+    fun boostStart() {
         if (detached) {
             detachedPlayer?.let { exo ->
                 if (!exo.refresh().playing) return
@@ -195,7 +199,7 @@ open class AndroidBackgroundPlayback(
         }
     }
 
-    override fun boostEnd() {
+    fun boostEnd() {
         if (detached) {
             detachedPlayer?.setSpeed(ports.settings().defaultPlaybackSpeed)
         } else {
@@ -203,7 +207,7 @@ open class AndroidBackgroundPlayback(
         }
     }
 
-    /** 唱片上旋转手指调进度。 */
+    /** 系统媒体控件与弹幕点击跳转调进度。 */
     fun seekTo(ms: Long) {
         val max = durationMs.coerceAtLeast(0L)
         val target = if (max > 0L) ms.coerceIn(0L, max) else ms.coerceAtLeast(0L)
@@ -229,7 +233,7 @@ open class AndroidBackgroundPlayback(
         ports.trace("BGP", "exit() done")
     }
 
-    /** 打开新视频或单击唱片前调用：释放后台播放器，避免两路声音。 */
+    /** 打开新视频前调用：释放后台播放器，避免两路声音。 */
     fun stopDetached() {
         if (!detached) return
         val t0 = SystemClock.elapsedRealtime()

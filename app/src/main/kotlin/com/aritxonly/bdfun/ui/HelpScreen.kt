@@ -31,10 +31,6 @@ fun HelpScreen() {
                     question = "为什么我无法播放视频？",
                     answer = "大概率由于账号被哔哩哔哩风控，请切换小号后重试。",
                 )
-                HelpQaRow(
-                    question = "唱片如何使用？",
-                    answer = "左/右划动唱片进入下/上一集；上划唱片关闭；下划唱片暂停；长按唱片暂停/继续；单击唱片可回到原页面。",
-                )
                 HelpFeedbackRow()
                 HelpQaRow(
                     question = "为什么我非常卡顿？",

@@ -24,10 +24,9 @@ class BackgroundPlaybackPolicyTest {
 
     @Test fun pausedVideoDoesNotEnterPipOnExit() {
         // 设置允许画中画，但用户主动暂停后退出不应进小窗。
-        assertFalse(shouldEnterPipOnExit(true, true, false))
-        assertTrue(shouldEnterPipOnExit(true, true, true))
-        assertFalse(shouldEnterPipOnExit(false, true, true))
-        assertFalse(shouldEnterPipOnExit(true, false, true))
+        assertFalse(shouldEnterPipOnExit(true, false))
+        assertTrue(shouldEnterPipOnExit(true, true))
+        assertFalse(shouldEnterPipOnExit(false, true))
     }
 
     @Test fun hiddenPageLoadsAudioOnlyWhenPlaybackContinues() {
@@ -40,18 +39,18 @@ class BackgroundPlaybackPolicyTest {
 
     @Test fun bufferingOrEndedVideoDoesNotEnterPipOnExit() {
         // 缓冲和播完时 playWhenReady 仍为 true，但小窗没有可续播的画面。
-        assertFalse(shouldEnterPipOnExit(true, true, true, buffering = true))
-        assertFalse(shouldEnterPipOnExit(true, true, true, ended = true))
-        assertFalse(shouldEnterPipOnExit(true, true, false, stillLoading = true,
+        assertFalse(shouldEnterPipOnExit(true, true, buffering = true))
+        assertFalse(shouldEnterPipOnExit(true, true, ended = true))
+        assertFalse(shouldEnterPipOnExit(true, false, stillLoading = true,
             autoPlay = true, buffering = true))
-        assertTrue(shouldEnterPipOnExit(true, true, true))
+        assertTrue(shouldEnterPipOnExit(true, true))
     }
 
     @Test fun loadingVideoEntersPipWhenItWillAutoPlay() {
         // 详情/播放地址还在加载时播放器空闲、playWhenReady 为默认 false，不能当成用户暂停。
-        assertTrue(shouldEnterPipOnExit(true, true, false, stillLoading = true, autoPlay = true))
-        assertFalse(shouldEnterPipOnExit(true, true, false, stillLoading = true, autoPlay = false))
-        assertFalse(shouldEnterPipOnExit(true, true, false, stillLoading = false, autoPlay = true))
-        assertFalse(shouldEnterPipOnExit(true, false, false, stillLoading = true, autoPlay = true))
+        assertTrue(shouldEnterPipOnExit(true, false, stillLoading = true, autoPlay = true))
+        assertFalse(shouldEnterPipOnExit(true, false, stillLoading = true, autoPlay = false))
+        assertFalse(shouldEnterPipOnExit(true, false, stillLoading = false, autoPlay = true))
+        assertFalse(shouldEnterPipOnExit(false, false, stillLoading = true, autoPlay = true))
     }
 }

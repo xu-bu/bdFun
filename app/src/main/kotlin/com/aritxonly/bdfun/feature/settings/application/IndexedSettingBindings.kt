@@ -43,14 +43,9 @@ private fun appearanceBindings(repository: SettingsRepository) = mapOf(
 )
 
 private fun playbackBindings(repository: SettingsRepository) = mapOf(
-    "show_disc_after_video" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showDiscAfterVideo && !repository.playback.stopOnVideoPageExit) },
-        { repository.playback.showDiscAfterVideo = (it as SettingValue.Flag).value; repository.playback.stopOnVideoPageExit = !it.value }),
-    "exit_video_control" to IndexedSettingBinding({ SettingValue.Number(repository.playback.exitVideoControl) },
-        { repository.playback.exitVideoControl = (it as SettingValue.Number).value }),
-    "disc_breath_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.discBreathEnabled) },
-        { repository.playback.discBreathEnabled = (it as SettingValue.Flag).value }),
-    "disc_breath_cover_color" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.discBreathCoverColor) },
-        { repository.playback.discBreathCoverColor = (it as SettingValue.Flag).value }),
+    // pref_name 沿用历史名 show_disc_after_video 以兼容已保存设置；现在只控制退出后画中画。
+    "show_disc_after_video" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.continuePlaybackAfterVideo && !repository.playback.stopOnVideoPageExit) },
+        { repository.playback.continuePlaybackAfterVideo = (it as SettingValue.Flag).value; repository.playback.stopOnVideoPageExit = !it.value }),
     "background_play" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.backgroundPlay) },
         { repository.playback.backgroundPlay = (it as SettingValue.Flag).value }),
     "resume_playback" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.resumePlayback) },

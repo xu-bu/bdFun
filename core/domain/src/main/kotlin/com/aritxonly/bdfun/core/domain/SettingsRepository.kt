@@ -40,10 +40,8 @@ interface PlaybackSettings {
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
     var stopOnVideoPageExit: Boolean
-    var showDiscAfterVideo: Boolean
-    var exitVideoControl: Int
-    var discBreathEnabled: Boolean
-    var discBreathCoverColor: Boolean
+    /** 退出视频页后是否用画中画继续播放。 */
+    var continuePlaybackAfterVideo: Boolean
     var autoPlay: Boolean
     var autoPlayNext: Boolean
     var dynamicAutoPlay: Boolean

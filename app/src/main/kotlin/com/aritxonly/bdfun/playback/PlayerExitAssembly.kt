@@ -11,7 +11,7 @@ internal fun rememberPlayerExitHooks(): PlayerExitHooks {
     val settings = page.settings
     val background = page.dependencies.background
     return remember(context, page) {
-        PlayerExitHooks({ settings.resumePlayback }, { settings.showDiscAfterVideo },
+        PlayerExitHooks({ settings.resumePlayback }, { settings.continuePlaybackAfterVideo },
             { settings.stopOnVideoPageExit }, background::shouldHandOff,
             { background.adopt(it, context) }, background::cancelHandOff)
     }

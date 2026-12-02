@@ -54,9 +54,6 @@ internal fun VideoActivityContent(
                 showTopBar = false,
                 showScrollTop = !pipMode,
             ),
-            disc = ActivityDiscOptions(
-                showBackgroundDisc = false,
-            ),
             slots = ActivityPageSlots(
                 overlay = {
                     VideoActivityOverlay(layout, ui, pager, scope, contentBackdrop)

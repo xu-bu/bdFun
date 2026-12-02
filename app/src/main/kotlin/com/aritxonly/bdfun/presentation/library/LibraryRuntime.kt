@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
+import com.aritxonly.bdfun.core.model.library.HistoryItem
 import com.aritxonly.bdfun.feature.library.application.*
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -57,6 +58,14 @@ internal class LibraryRuntime(
         if (video.aid <= 0L) { context.showToast("无法取消收藏"); return }
         scope.launch {
             data.deleteSelected(0, setOf(video.bvid))?.let { context.showToast(it) }
+        }
+    }
+    /** 稍后再看单卡缓存：入队缓存并从稍后再看移除；移除失败时卡片保留。 */
+    fun cacheWatchLater(entry: HistoryItem) {
+        val video = entry.toVideoItem()
+        enqueueVideoCache(context, scope, video)
+        scope.launch {
+            data.deleteSelected(2, setOf(entry.bvid))?.let { context.showToast(it) }
         }
     }
     fun transfer(kind: Int, target: FavoriteFolder) {

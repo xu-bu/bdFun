@@ -75,6 +75,10 @@ internal fun LibraryHistoryCard(entry: HistoryItem, index: Int, content: Library
         },
         selectionEnabled = batchMode,
         selected = entry.bvid in selected,
+        // 稍后再看页单卡缓存并移除；历史页不显示，避免误操作。
+        onCacheVideo = if (mode == 2 && !batchMode) {
+            { _: VideoItem -> layout.onCacheWatchLater(entry) }
+        } else null,
         onLongClick = { if (!batchMode) layout.onEnterBatch(entry.bvid) },
     )
     }

@@ -132,13 +132,6 @@ internal class AppContainer(
             com.aritxonly.bdfun.core.application.BackgroundQueueLoader(videoRepository, videoPlaybackRepository),
             com.aritxonly.bdfun.playback.backgroundPlaybackPorts { settings })
     }
-    val discDependencies by lazy {
-        com.aritxonly.bdfun.ui.DiscDependencies(backgroundPlayback, com.aritxonly.bdfun.ui.DiscDiagnostics(
-            { if (BuildConfig.DEBUG) LiveCounters.discInstances++ },
-            { if (BuildConfig.DEBUG) LiveCounters.discInstances-- },
-            { message -> FreezeWatchdog.log("DISC", message) },
-        ))
-    }
     val playbackQueue = com.aritxonly.bdfun.core.application.PlaybackQueueStateHolder()
     val mediaControls = com.aritxonly.bdfun.core.application.MediaControlsRegistry()
     val playbackPauses = com.aritxonly.bdfun.core.application.PlaybackPauseRegistry()

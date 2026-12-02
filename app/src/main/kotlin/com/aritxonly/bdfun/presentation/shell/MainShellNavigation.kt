@@ -2,7 +2,6 @@ package com.aritxonly.bdfun
 
 import com.aritxonly.teak.common.theme.TeakStyle
 
-import com.aritxonly.bdfun.navigateToVideo
 import androidx.compose.runtime.Composable
 import com.aritxonly.teak.common.navigation.TeakFloatingTabItem
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
@@ -11,7 +10,6 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(settings: SettingsBindings, shell: MainShellState, dark: Boolean) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val ui = shell.ui
     val homeFeed = shell.feeds.home
     val tabPagerState = shell.navigation.pager
@@ -79,7 +77,6 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
             }
         },
         onBottomSearch = { shell.bottom.open() },
-        onOpenVideo = { navigateToVideo(context, it) },
     )
 
 }

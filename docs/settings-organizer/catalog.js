@@ -548,40 +548,9 @@ window.SETTINGS_CATALOG = [
           {
             "pref_name": "show_disc_after_video",
             "type": "switch",
-            "title": "退出视频页后继续播放",
-            "subtitle": "返回首页等方式离开视频页时，使用画中画或唱片继续播放；不影响锁屏和切换 App",
+            "title": "退出视频页后进入画中画",
+            "subtitle": "返回首页等方式离开视频页时，使用画中画继续播放；不影响锁屏和切换 App",
             "default": true
-          },
-          {
-            "pref_name": "exit_video_control",
-            "type": "dropdown",
-            "title": "播放控件",
-            "default": 1,
-            "options": [
-              {
-                "title": "画中画",
-                "value": 0
-              },
-              {
-                "title": "唱片",
-                "value": 1
-              }
-            ],
-            "visible_when": "show_disc_after_video"
-          },
-          {
-            "pref_name": "disc_breath_enabled",
-            "type": "switch",
-            "title": "唱片呼吸灯",
-            "default": false,
-            "visible_when": "show_disc_after_video&&exit_video_control=1"
-          },
-          {
-            "pref_name": "disc_breath_cover_color",
-            "type": "switch",
-            "title": "呼吸灯颜色跟随封面",
-            "default": false,
-            "visible_when": "show_disc_after_video&&exit_video_control=1&&disc_breath_enabled"
           }
         ]
       }

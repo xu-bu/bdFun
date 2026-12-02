@@ -80,10 +80,6 @@ class SpaceActivity : ComponentActivity() {
                     showTopBar = false,
                     limitContentWidth = false,
                 ),
-                // 搜索层是整页覆盖，唱片不该浮在搜索页上。
-                disc = com.aritxonly.bdfun.ui.ActivityDiscOptions(
-                    showBackgroundDisc = !chrome.tools.search,
-                ),
                 slots = ActivityPageSlots(
                     overlay = {
                         if (searchProgress < 0.999f) {

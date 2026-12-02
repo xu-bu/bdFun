@@ -43,18 +43,9 @@ internal class PlaybackSettingsStateHolder(
 
     private val backgroundPlayState = stateCell("backgroundPlayState", prefs.getBoolean("background_play", true))
 
-    private val showDiscAfterVideoState =
-        stateCell("showDiscAfterVideoState", prefs.getBoolean("show_disc_after_video", true))
-    /** 退出视频后控件的形态：0 = 画中画，1 = 唱片。 */
-
-    private val exitVideoControlState =
-        stateCell("exitVideoControlState", prefs.getInt("exit_video_control", 1))
-
-    private val discBreathEnabledState =
-        stateCell("discBreathEnabledState", prefs.getBoolean("disc_breath_enabled", false))
-
-    private val discBreathCoverColorState =
-        stateCell("discBreathCoverColorState", prefs.getBoolean("disc_breath_cover_color", false))
+    /** pref key 沿用历史名 show_disc_after_video，兼容老用户已保存的设置；现在只控制画中画。 */
+    private val continuePlaybackAfterVideoState =
+        stateCell("continuePlaybackAfterVideoState", prefs.getBoolean("show_disc_after_video", true))
 
     /** 进入视频是否自动播放（默认开）。 */
 
@@ -165,40 +156,13 @@ internal class PlaybackSettingsStateHolder(
             prefs.edit().putBoolean("stop_on_video_page_exit", value).apply()
         }
 
-    /** 退出视频后是否继续播放（显示唱片或进入画中画）。新停止选项开启时优先停止。 */
+    /** 退出视频页后是否用画中画继续播放。「退出即停止」开启时优先停止。 */
 
-    override var showDiscAfterVideo: Boolean
-        get() = showDiscAfterVideoState.value
+    override var continuePlaybackAfterVideo: Boolean
+        get() = continuePlaybackAfterVideoState.value
         set(value) {
-            showDiscAfterVideoState.value = value
+            continuePlaybackAfterVideoState.value = value
             prefs.edit().putBoolean("show_disc_after_video", value).apply()
-        }
-
-    /** 退出视频后使用哪种控件：0 = 画中画，1 = 唱片（默认）。 */
-
-    override var exitVideoControl: Int
-        get() = exitVideoControlState.value
-        set(value) {
-            exitVideoControlState.value = value
-            prefs.edit().putInt("exit_video_control", value).apply()
-        }
-
-    /** 唱片呼吸灯。 */
-
-    override var discBreathEnabled: Boolean
-        get() = discBreathEnabledState.value
-        set(value) {
-            discBreathEnabledState.value = value
-            prefs.edit().putBoolean("disc_breath_enabled", value).apply()
-        }
-
-    /** 呼吸灯颜色是否跟随封面取色（关闭时默认白色）。 */
-
-    override var discBreathCoverColor: Boolean
-        get() = discBreathCoverColorState.value
-        set(value) {
-            discBreathCoverColorState.value = value
-            prefs.edit().putBoolean("disc_breath_cover_color", value).apply()
         }
 
     override var autoPlay: Boolean

@@ -13,7 +13,7 @@ fun shouldPauseForVideoPageExit(stopOnExit: Boolean, finishing: Boolean, changin
  * playWhenReady 只代表播放意图——缓冲和播完时它仍为 true，但小窗只会转圈或停着，不放行。
  */
 fun shouldEnterPipOnExit(
-    showDiscAfterVideo: Boolean, exitControlIsPip: Boolean, playWhenReady: Boolean,
+    continuePlaybackAfterVideo: Boolean, playWhenReady: Boolean,
     /** 播放源还没准备好（详情/播放地址还在加载，界面在转圈）：播放器空闲，playWhenReady 仍是默认的 false。 */
     stillLoading: Boolean = false,
     /** 加载完成后会自动开播；加载中退出时用它代替尚未生效的 playWhenReady。 */
@@ -22,7 +22,7 @@ fun shouldEnterPipOnExit(
     buffering: Boolean = false,
     /** 已播完（含 auto-next 正在切下一集）：当前没有续播画面。 */
     ended: Boolean = false,
-): Boolean = showDiscAfterVideo && exitControlIsPip && !buffering && !ended &&
+): Boolean = continuePlaybackAfterVideo && !buffering && !ended &&
     (playWhenReady || (stillLoading && autoPlay))
 
 /**

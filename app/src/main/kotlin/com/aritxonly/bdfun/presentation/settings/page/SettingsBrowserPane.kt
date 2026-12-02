@@ -73,12 +73,6 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
             SettingsPaneScaffold(runtime, pane, title, back, detail != null,
                 fullWidth = session.selected?.layout == "about",
                 search = if (!session.wide && detail == null && !categories && !searching && session.selected != null) ({ session.browser.search(session.selected.route) }) else null,
-                // 搜索页不出现唱片；设置一级页的唱片与动态详情同一位置（右下、抬到搜索框上方）。
-                disc = ActivityDiscOptions(
-                    showBackgroundDisc = !searching,
-                    discLift = if (categories) BackgroundDiscDockLift else 0.dp,
-                    discEndPadding = if (categories) 0.dp else null,
-                ),
             ) {
                 if (detail != null) {
                     // 宽屏右栏可能远宽于 680dp；详情页仍按阅读宽度居中，和独立 Activity 保持一致。
@@ -95,10 +89,9 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
 @Composable
 private fun SettingsPaneScaffold(runtime: SettingsPageRuntime, pane: SettingsPane, title: String,
     back: () -> Unit, detail: Boolean, fullWidth: Boolean, search: (() -> Unit)?,
-    disc: ActivityDiscOptions, content: @Composable () -> Unit) {
+    content: @Composable () -> Unit) {
     if (pane == SettingsPane.Single) {
         TeakActivityScaffold(runtime.settings, back, options = ActivityPageOptions(title = title, limitContentWidth = !fullWidth),
-            disc = disc,
             slots = ActivityPageSlots(topBarActions = { if (search != null) SettingsCategorySearchButton(search) }), content = content)
     } else PageChromeScope {
         // 两栏共用主题，但外壳、滚动、弹层和玻璃采样各自持有，不能再套整页内容宽度限制。

@@ -47,6 +47,8 @@ internal data class LibraryModeLayout(
     val onUnfavorite: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit = {},
     /** 长按卡片进入批量管理并选中该项。 */
     val onEnterBatch: (String) -> Unit = {},
+    /** 稍后再看单卡缓存：入队缓存并从稍后再看移除。 */
+    val onCacheWatchLater: (HistoryItem) -> Unit = {},
 )
 internal class LibraryModeActions(
     val owner: Any, val onSelectMode: (Int) -> Unit, val onToggleSelected: (String) -> Unit,

@@ -82,7 +82,6 @@ object AppGraph {
     internal fun createQrLogin() = checkNotNull(container) { "AppGraph 尚未初始化" }.createQrLogin()
     internal val richTextDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.richTextDependencies
     internal val mediaControls get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mediaControls
-    internal val discDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.discDependencies
     internal val backgroundPlayback get() = checkNotNull(container) { "AppGraph 尚未初始化" }.backgroundPlayback
     internal val watchRecords get() = checkNotNull(container) { "AppGraph 尚未初始化" }.watchRecords
     internal val pictureInPicturePages get() = checkNotNull(container) { "AppGraph 尚未初始化" }.pictureInPicturePages

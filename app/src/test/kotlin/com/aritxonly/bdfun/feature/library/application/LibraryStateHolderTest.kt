@@ -26,6 +26,7 @@ class LibraryStateHolderTest {
         val seasonRequests = mutableListOf<Int>()
         var bangumiCards = emptyList<BangumiCard>()
         val removed = mutableListOf<Pair<Long, Long>>()
+        val watchLaterRemoved = mutableListOf<Long>()
         val added = mutableListOf<Pair<Long, Long>>()
         var requestedCursor: Triple<Long, Long, String>? = null
         var loadingVideo: (suspend (Long) -> Unit)? = null
@@ -55,7 +56,9 @@ class LibraryStateHolderTest {
             added += aid to folderId; return Outcome.Success(success)
         }
         override suspend fun deleteHistory(aid: Long) = Outcome.Success(success)
-        override suspend fun deleteWatchLater(aid: Long) = Outcome.Success(success)
+        override suspend fun deleteWatchLater(aid: Long): Outcome<Boolean> {
+            watchLaterRemoved += aid; return Outcome.Success(success)
+        }
     }
 
     @Test fun failedDeletesStayVisibleAcrossAllThreeTabs() = runBlocking {
@@ -76,6 +79,21 @@ class LibraryStateHolderTest {
         assertEquals("已删除 1 项", holder.deleteSelected(0, setOf("BV1")))
         assertEquals(listOf("BV2"), holder.state.value.favorites.videos.map { it.bvid })
         assertEquals(listOf(1L to 1L), source.removed)
+    }
+
+    @Test fun cacheWatchLaterRemovesFromWatchLaterNotHistory() = runBlocking {
+        // 稍后再看单卡缓存后调用 deleteSelected(2, bvid)：按 aid 删稍后再看，历史与收藏不能受影响。
+        val source = Fake()
+        source.later = listOf(history(1), history(2))
+        source.history = HistoryPage(listOf(history(1)), 10, 20, "archive", true)
+        source.videos = listOf(video(1))
+        val holder = LibraryStateHolder(source)
+        holder.loadWatchLater(); holder.loadHistory(); holder.loadFavorites()
+        assertEquals("已删除 1 项", holder.deleteSelected(2, setOf("BV1")))
+        assertEquals(listOf(1L), source.watchLaterRemoved)
+        assertEquals(listOf("BV2"), holder.state.value.watchLater.map { it.bvid })
+        assertEquals(1, holder.state.value.history.entries.size)
+        assertEquals(1, holder.state.value.favorites.videos.size)
     }
 
     @Test fun unfavoriteInsideOpenedFolderUsesOpenedFolderId() = runBlocking {

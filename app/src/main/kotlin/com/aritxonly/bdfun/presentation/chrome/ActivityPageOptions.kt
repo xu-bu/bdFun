@@ -3,8 +3,6 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.RowScope
 
@@ -13,12 +11,6 @@ internal data class ActivityPageOptions(val backRevealed: Boolean? = null, val s
     val title: String? = null, val limitContentWidth: Boolean = true, val showTopBar: Boolean = true,
     val showScrollTop: Boolean = true, val titleAlwaysVisible: Boolean = false,
     val topBarMaterialProgress: Float? = null, val barBlurFraction: Float = 1f, val topBarGlyphColor: Color? = null)
-@Immutable
-internal data class ActivityDiscOptions(val showBackgroundDisc: Boolean = true,
-    val discLift: Dp = 0.dp, val discEndPadding: Dp? = null)
-
-/** 底部有搜索框或回复条时，唱片的统一抬升高度（避开 64dp 控件 + 间距）。 */
-internal val BackgroundDiscDockLift = 74.dp
 @Immutable
 internal data class ActivityPageSlots(
     val topBarLeading: @Composable RowScope.() -> Unit = {},
