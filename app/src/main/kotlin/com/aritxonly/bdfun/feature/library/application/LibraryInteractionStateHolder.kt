@@ -83,7 +83,7 @@ internal class LibraryInteractionStateHolder(
                 val all = idsOf(mode, data)
                 update { it.copy(selected = if (all.isNotEmpty() && it.selected.size == all.size) emptySet() else all.toSet()) }
             }
-            "delete" -> {
+            "delete", "cache" -> {
                 val ids = mutable.value.selected
                 update { it.copy(batchMode = false, selected = emptySet()) }
                 return LibraryDeleteSelection(mode, ids)

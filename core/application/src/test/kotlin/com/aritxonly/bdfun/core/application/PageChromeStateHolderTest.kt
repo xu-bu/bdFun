@@ -11,6 +11,13 @@ class PageChromeStateHolderTest {
         assertEquals(0, second.state.value.batchCount)
         assertEquals(0, second.state.value.readAllRequest)
     }
+    @Test fun clearingBatchResetsCacheCapabilityFlag() {
+        val holder = PageChromeStateHolder()
+        holder.update { it.copy(batchVisible = true, batchActions = 2) }
+        holder.update { it.copy(batchVisible = false, batchCount = 0, batchActions = 0, batchActionKey = "") }
+        assertEquals(0, holder.state.value.batchActions and 2)
+        assertEquals("", holder.state.value.batchActionKey)
+    }
     @Test fun changingScrollRegistrationDoesNotMutatePreviouslyObservedState() {
         val holder = PageChromeStateHolder()
         holder.update { it.copy(page = "home", scrolled = true) }

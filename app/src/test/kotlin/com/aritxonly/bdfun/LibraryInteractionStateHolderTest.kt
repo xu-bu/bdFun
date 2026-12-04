@@ -109,6 +109,14 @@ class LibraryInteractionStateHolderTest {
             assertFalse(h.state.value.batchMode); assertTrue(h.state.value.selected.isEmpty())
         }
     }
+    @Test fun cacheBatchCapturesSelectionBeforeClearingUi() {
+        Fixture().use { f ->
+            val h=f.holder; h.toggleBatch(); h.toggleSelected("BV1"); h.toggleSelected("BV2")
+            val cache=h.batchAction("cache",2,LibraryUiState(watchLater=listOf(entry(1),entry(2))))!!
+            assertEquals(LibraryDeleteSelection(2,setOf("BV1","BV2")),cache)
+            assertFalse(h.state.value.batchMode); assertTrue(h.state.value.selected.isEmpty())
+        }
+    }
     @Test fun closedInteractionRejectsLateUiAndHistoryWrites() {
         Fixture().use { f ->
             val h=f.holder; h.close(); val before=h.state.value

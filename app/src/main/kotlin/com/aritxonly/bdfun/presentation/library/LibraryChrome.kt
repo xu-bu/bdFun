@@ -63,6 +63,15 @@ fun LibraryBatchOverlay() {
             selectedCount = LibraryPageBus.batchCount,
             actions = buildList {
                 add(TeakBatchAction("all", "全选"))
+                if (LibraryPageBus.batchCanCache) {
+                    add(
+                        TeakBatchAction(
+                            "cache",
+                            "缓存",
+                            enabled = LibraryPageBus.batchCount > 0,
+                        ),
+                    )
+                }
                 add(
                     TeakBatchAction(
                         "delete",

@@ -38,6 +38,7 @@ internal fun LibraryEffects(runtime: LibraryRuntime) {
     LaunchedEffect(interaction.batchMode, interaction.selected.size, runtime.currentMode) {
         chrome.batchVisible = interaction.batchMode; chrome.batchCount = interaction.selected.size
         chrome.batchCanTransfer = runtime.currentMode == 0
+        chrome.batchCanCache = runtime.currentMode == 2
     }
     DisposableEffect(chrome) { onDispose { chrome.clearBatch() } }
     LaunchedEffect(runtime.data, runtime.request.loggedIn, runtime.request.fixedMode) {

@@ -51,7 +51,19 @@ internal class LibraryRuntime(
     fun closeFolder() { data.closeOpened() }
     fun batchAction(key: String) {
         val selected = interaction.batchAction(key, currentMode, data.state.value) ?: return
+        if (key == "cache") {
+            cacheWatchLaterBatch(selected.ids)
+            return
+        }
         scope.launch { data.deleteSelected(selected.mode, selected.ids)?.let { context.showToast(it) } }
+    }
+    /** 稍后再看批量缓存：选中项批量入队（静默），再从列表移除；移除失败保留卡片。 */
+    private fun cacheWatchLaterBatch(ids: Set<String>) {
+        val entries = data.state.value.watchLater.filter { it.bvid in ids }
+        if (entries.isEmpty()) return
+        entries.forEach { enqueueVideoCache(context, scope, it.toVideoItem(), toast = false) }
+        context.showToast("已加入缓存 ${entries.size} 个视频")
+        scope.launch { data.deleteSelected(2, ids)?.let { context.showToast(it) } }
     }
     /** 收藏页单卡取消收藏：按当前打开/选中的收藏夹移除，失败保留卡片。 */
     fun unfavorite(video: com.aritxonly.bdfun.core.model.video.VideoItem) {

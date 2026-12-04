@@ -10,7 +10,8 @@ data class PageChromeState(
     val searchRequest: Int = 0,
     val batchVisible: Boolean = false,
     val batchCount: Int = 0,
-    val batchCanTransfer: Boolean = false,
+    /** 批量条可用动作的位标志：bit0 = 转移，bit1 = 缓存。 */
+    val batchActions: Int = 0,
     val batchActionRequest: Int = 0,
     val batchActionKey: String = "",
     val readAllRequest: Int = 0,

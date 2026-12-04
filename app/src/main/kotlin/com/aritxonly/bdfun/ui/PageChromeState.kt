@@ -41,8 +41,11 @@ internal class PageChromePresentationState(scope: CoroutineScope) {
         get() = snapshot.batchCount
         set(value) = update { it.copy(batchCount = value) }
     var batchCanTransfer: Boolean
-        get() = snapshot.batchCanTransfer
-        set(value) = update { it.copy(batchCanTransfer = value) }
+        get() = snapshot.batchActions and 1 != 0
+        set(value) = update { it.copy(batchActions = if (value) it.batchActions or 1 else it.batchActions and 1.inv()) }
+    var batchCanCache: Boolean
+        get() = snapshot.batchActions and 2 != 0
+        set(value) = update { it.copy(batchActions = if (value) it.batchActions or 2 else it.batchActions and 2.inv()) }
     var batchActionRequest: Int
         get() = snapshot.batchActionRequest
         set(value) = update { it.copy(batchActionRequest = value) }
@@ -68,5 +71,5 @@ internal class PageChromePresentationState(scope: CoroutineScope) {
     fun requestMore() { moreRequest++ }
     fun requestReadAll() { readAllRequest++ }
     fun sendBatchAction(key: String) = update { it.copy(batchActionKey = key, batchActionRequest = it.batchActionRequest + 1) }
-    fun clearBatch() = update { it.copy(batchVisible = false, batchCount = 0, batchCanTransfer = false, batchActionKey = "") }
+    fun clearBatch() = update { it.copy(batchVisible = false, batchCount = 0, batchActions = 0, batchActionKey = "") }
 }
