@@ -82,7 +82,11 @@ private fun LibraryGrid(content: LibraryModeContent, layout: LibraryModeLayout, 
             }
             if (layout.mode == 0 && content.opened == null && content.subTab in 1..2) {
                 itemsIndexed(items = content.subFolders, key = { _, folder -> folder.id }) { _, folder ->
-                    LibraryFavoriteFolderCard(folder) { actions.onOpenFolder(folder) }
+                    LibraryFavoriteFolderCard(folder, { actions.onOpenFolder(folder) },
+                        batchMode = content.batchMode,
+                        selected = folder.id in content.folderSelected,
+                        onLongClick = { layout.onEnterFolderBatch(folder.id) },
+                        onSelect = { layout.onToggleFolderSelected(folder.id) })
                 }
             } else if (layout.mode == 0 && content.opened == null && content.subTab in 3..4) {
                 itemsIndexed(items = content.subBangumi, key = { _, item -> item.seasonId }) { _, item ->

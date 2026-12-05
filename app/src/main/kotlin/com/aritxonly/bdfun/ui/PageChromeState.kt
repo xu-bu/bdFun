@@ -46,6 +46,9 @@ internal class PageChromePresentationState(scope: CoroutineScope) {
     var batchCanCache: Boolean
         get() = snapshot.batchActions and 2 != 0
         set(value) = update { it.copy(batchActions = if (value) it.batchActions or 2 else it.batchActions and 2.inv()) }
+    var batchCanUnfavoriteFolder: Boolean
+        get() = snapshot.batchActions and 4 != 0
+        set(value) = update { it.copy(batchActions = if (value) it.batchActions or 4 else it.batchActions and 4.inv()) }
     var batchActionRequest: Int
         get() = snapshot.batchActionRequest
         set(value) = update { it.copy(batchActionRequest = value) }

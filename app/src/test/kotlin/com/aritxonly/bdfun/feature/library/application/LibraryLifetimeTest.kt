@@ -87,7 +87,7 @@ class LibraryLifetimeTest {
     }
 
     @Test fun accountInvalidationStopsTransferBeforeComposeDisposalAndRejectsFutureCalls() = runBlocking {
-        var owner=1L; val fake=Fake(); val h=LibraryStateHolder(fake) { owner==1L }; h.loadFavorites()
+        var owner=1L; val fake=Fake(); val h=LibraryStateHolder(fake, currentOwner={ owner==1L }); h.loadFavorites()
         val gate=CompletableDeferred<Unit>(); fake.hook={ if(it=="add")gate.await() }
         val job=launch(start=CoroutineStart.UNDISPATCHED) { h.transferSelected(true,FavoriteFolder(2,"target",0,""),setOf("BV1","BV2")) }
         owner=2L; gate.complete(Unit); job.join()

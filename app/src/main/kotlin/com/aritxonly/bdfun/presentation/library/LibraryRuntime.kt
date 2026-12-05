@@ -50,7 +50,16 @@ internal class LibraryRuntime(
     }
     fun closeFolder() { data.closeOpened() }
     fun batchAction(key: String) {
-        val selected = interaction.batchAction(key, currentMode, data.state.value) ?: return
+        val state = data.state.value
+        val folderTab = currentMode == 0 && state.favorites.subTab == 2 && state.favorites.opened == null
+        if (folderTab) {
+            val folders = interaction.folderBatchAction(key, state)
+            if (key == "unfavorite" && folders != null) {
+                scope.launch { data.unfavoriteSeasons(folders.ids)?.let { context.showToast(it) } }
+            }
+            return
+        }
+        val selected = interaction.batchAction(key, currentMode, state) ?: return
         if (key == "cache") {
             cacheWatchLaterBatch(selected.ids)
             return

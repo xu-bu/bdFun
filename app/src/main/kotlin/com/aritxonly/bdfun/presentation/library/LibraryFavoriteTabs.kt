@@ -1,7 +1,11 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +53,25 @@ internal fun LibraryFavoriteSubTabs(selected: Int, onSelect: (Int) -> Unit) {
         val widest = FAVORITE_SUB_TABS.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
         maxOf(88.dp, with(density) { widest.toDp() } + 20.dp)
     }
-    Box(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+    // 在 tab 行左右滑切换：阈值取 48dp，避免点 tab 时的轻微抖动误切。
+    val swipeThreshold = androidx.compose.runtime.remember(density) { with(density) { 48.dp.toPx() } }
+    Box(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+        .pointerInput(selected) {
+            var total = 0f
+            var consumed = false
+            detectHorizontalDragGestures(
+                onDragStart = { total = 0f; consumed = false },
+                onHorizontalDrag = { _, delta ->
+                    total += delta
+                    if (!consumed && kotlin.math.abs(total) >= swipeThreshold) {
+                        consumed = true
+                        val next = (selected + if (total > 0) -1 else 1)
+                            .coerceIn(0, FAVORITE_SUB_TABS.lastIndex)
+                        if (next != selected) onSelect(next)
+                    }
+                },
+            )
+        }) {
         TeakPagerTabs(
             options = FAVORITE_SUB_TABS,
             selected = selected,
@@ -65,7 +87,9 @@ internal fun LibraryFavoriteSubTabs(selected: Int, onSelect: (Int) -> Unit) {
 
 /** 收藏夹 / UGC 订阅合集卡片：封面 + 数量 + 私密或日期信息。 */
 @Composable
-internal fun LibraryFavoriteFolderCard(folder: FavoriteFolder, onClick: () -> Unit) {
+internal fun LibraryFavoriteFolderCard(folder: FavoriteFolder, onClick: () -> Unit,
+    batchMode: Boolean = false, selected: Boolean = false,
+    onLongClick: () -> Unit = {}, onSelect: () -> Unit = {}) {
     val colors = MiuixTheme.colorScheme
     val ugc = folder.type == 21
     val locale = LocalLocale.current.platformLocale
@@ -79,11 +103,18 @@ internal fun LibraryFavoriteFolderCard(folder: FavoriteFolder, onClick: () -> Un
             }.getOrDefault(""))
         }
     }.filter { it.isNotBlank() }.joinToString(" · ")
+    val borderColor = if (selected) colors.primary else colors.surfaceContainer
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .background(colors.surfaceContainer)
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .border(if (selected) 2.dp else 0.dp, borderColor, RoundedCornerShape(10.dp))
+            .clickable(interactionSource = null, indication = null) {
+                if (batchMode) onSelect() else onClick()
+            }
+            .pointerInput(batchMode) {
+                if (!batchMode) detectTapGestures(onLongPress = { onLongClick() })
+            },
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(colors.surfaceContainerHigh),

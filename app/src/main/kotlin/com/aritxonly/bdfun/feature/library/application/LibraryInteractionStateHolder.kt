@@ -10,9 +10,12 @@ import kotlinx.coroutines.launch
 internal data class LibraryInteractionState(
     val searchHistory: List<String>, val searching: Boolean = false, val query: String = "",
     val batchMode: Boolean = false, val selected: Set<String> = emptySet(),
+    /** 「我的收藏与订阅」里长按选中的合集 id；与普通视频选择互斥。 */
+    val folderSelected: Set<Long> = emptySet(),
     val transferMode: Int? = null, val watchLaterVisibleCount: Int = 20,
 )
 internal data class LibraryDeleteSelection(val mode: Int, val ids: Set<String>)
+internal data class LibraryFolderSelection(val ids: Set<Long>)
 internal data class LibraryTransferSelection(val moving: Boolean, val ids: Set<String>)
 
 /** 搜索只提交修剪后的关键词；选择与本地显示页数保留 main 的计数规则。 */
@@ -26,10 +29,15 @@ internal class LibraryInteractionStateHolder(
         if (!closed) mutable.update { it.copy(searchHistory = settings.searchHistory) }
     } }
     fun close() { closed = true; observer.cancel() }
-    fun pageChanged() { update { it.copy(selected = emptySet(), batchMode = false) } }
-    fun toggleBatch() { update { it.copy(batchMode = !it.batchMode, selected = emptySet()) } }
+    fun pageChanged() { update { it.copy(selected = emptySet(), folderSelected = emptySet(), batchMode = false) } }
+    fun toggleBatch() { update { it.copy(batchMode = !it.batchMode, selected = emptySet(), folderSelected = emptySet()) } }
     /** 长按卡片进入批量管理并直接选中该项，一次更新避免中间态闪现。 */
-    fun enterBatch(id: String) { update { it.copy(batchMode = true, selected = setOf(id)) } }
+    fun enterBatch(id: String) { update { it.copy(batchMode = true, selected = setOf(id), folderSelected = emptySet()) } }
+    /** 长按合集卡片进入批量管理并选中该合集。 */
+    fun enterFolderBatch(id: Long) { update { it.copy(batchMode = true, folderSelected = setOf(id), selected = emptySet()) } }
+    fun toggleFolderSelected(id: Long) { update {
+        it.copy(folderSelected = if (id in it.folderSelected) it.folderSelected - id else it.folderSelected + id)
+    } }
     fun toggleSearch() { update { it.copy(searching = !it.searching, query = if (it.searching) "" else it.query) } }
     fun closeSearch() { update { it.copy(searching = false, query = "") } }
     fun dismissTransfer() { update { it.copy(transferMode = null) } }
@@ -43,7 +51,7 @@ internal class LibraryInteractionStateHolder(
         return when {
             current.transferMode != null -> { dismissTransfer(); false }
             current.searching || current.batchMode -> {
-                update { it.copy(searching = false, batchMode = false, selected = emptySet(), query = "") }; false
+                update { it.copy(searching = false, batchMode = false, selected = emptySet(), folderSelected = emptySet(), query = "") }; false
             }
             else -> true
         }
@@ -90,6 +98,22 @@ internal class LibraryInteractionStateHolder(
             }
             "move" -> if (mode == 0) update { it.copy(transferMode = 1) }
             "copy" -> if (mode == 0) update { it.copy(transferMode = 2) }
+        }
+        return null
+    }
+    /** 「我的收藏与订阅」合集批量动作：全选/取消订阅；返回 null 表示非合集动作或没有选中。 */
+    fun folderBatchAction(key: String, data: LibraryUiState): LibraryFolderSelection? {
+        if (closed) return null
+        when (key) {
+            "all" -> {
+                val all = data.favorites.sub.collected.folders.map { it.id }.toSet()
+                update { it.copy(folderSelected = if (all.isNotEmpty() && it.folderSelected == all) emptySet() else all) }
+            }
+            "unfavorite" -> {
+                val ids = mutable.value.folderSelected
+                update { it.copy(batchMode = false, selected = emptySet(), folderSelected = emptySet()) }
+                return LibraryFolderSelection(ids)
+            }
         }
         return null
     }

@@ -72,14 +72,25 @@ fun LibraryBatchOverlay() {
                         ),
                     )
                 }
-                add(
-                    TeakBatchAction(
-                        "delete",
-                        "删除",
-                        enabled = LibraryPageBus.batchCount > 0,
-                        danger = true,
-                    ),
-                )
+                if (LibraryPageBus.batchCanUnfavoriteFolder) {
+                    add(
+                        TeakBatchAction(
+                            "unfavorite",
+                            "取消订阅",
+                            enabled = LibraryPageBus.batchCount > 0,
+                        ),
+                    )
+                }
+                if (!LibraryPageBus.batchCanUnfavoriteFolder) {
+                    add(
+                        TeakBatchAction(
+                            "delete",
+                            "删除",
+                            enabled = LibraryPageBus.batchCount > 0,
+                            danger = true,
+                        ),
+                    )
+                }
                 if (LibraryPageBus.batchCanTransfer) {
                     add(
                         TeakBatchAction(

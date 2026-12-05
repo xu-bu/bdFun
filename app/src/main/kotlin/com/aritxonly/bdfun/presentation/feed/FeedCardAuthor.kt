@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.navigateToSpace
+import com.aritxonly.bdfun.navigateToVideoByBvid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,11 +46,7 @@ internal fun FeedCardAuthor(item: FeedItem, live: Boolean = false) {
                     .fillMaxSize()
                     .clip(CircleShape)
                     .background(colors.surfaceContainerHigh)
-                    .clickable(interactionSource = null, indication = null) {
-                        if (item.mid > 0L) {
-                            navigateToSpace(context, item.mid)
-                        }
-                    },
+                    .clickable(interactionSource = null, indication = null) { openFeedAuthor(context, item) },
             )
             if (live) {
                 // 动态卡片里只保留「直播中」胶囊，不再加静态粉圈；圆圈动效只属于顶部头像行。
@@ -85,11 +82,7 @@ internal fun FeedCardAuthor(item: FeedItem, live: Boolean = false) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .offset(y = 2.dp)
-                    .clickable(interactionSource = null, indication = null) {
-                        if (item.mid > 0L) {
-                            navigateToSpace(context, item.mid)
-                        }
-                    },
+                    .clickable(interactionSource = null, indication = null) { openFeedAuthor(context, item) },
             )
             Text(
                 text = item.time,
@@ -99,5 +92,14 @@ internal fun FeedCardAuthor(item: FeedItem, live: Boolean = false) {
             )
         }
     }
+}
 
+/** 合集动态的头像/昵称代表合集：跳到合集内（打开该集，详情页展示合集列表），否则进 UP 空间。 */
+internal fun openFeedAuthor(context: android.content.Context, item: FeedItem) {
+    val collectionBvid = item.video?.bvid?.takeIf { it.isNotBlank() }
+    if (item.collectionSeasonId > 0L && !collectionBvid.isNullOrBlank()) {
+        navigateToVideoByBvid(context, collectionBvid)
+    } else if (item.mid > 0L) {
+        navigateToSpace(context, item.mid)
+    }
 }

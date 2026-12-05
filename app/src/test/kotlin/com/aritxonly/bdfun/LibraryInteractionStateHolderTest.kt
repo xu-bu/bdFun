@@ -109,6 +109,21 @@ class LibraryInteractionStateHolderTest {
             assertFalse(h.state.value.batchMode); assertTrue(h.state.value.selected.isEmpty())
         }
     }
+    @Test fun folderBatchSelectsAllCollectedFoldersAndUnfavoriteClearsUi() {
+        Fixture().use { f ->
+            val h=f.holder
+            val folders=(1..3).map { com.aritxonly.bdfun.core.model.library.FavoriteFolder(it.toLong(),"合集$it",1,"",type=21) }
+            val data=LibraryUiState(favorites=FavoriteUiState(sub=FavoriteSubState(collected=FolderListState(folders,1,false,true,1))))
+            h.enterFolderBatch(2L)
+            assertEquals(setOf(2L),h.state.value.folderSelected)
+            assertTrue(h.state.value.batchMode); assertTrue(h.state.value.selected.isEmpty())
+            h.folderBatchAction("all",data)
+            assertEquals(setOf(1L,2L,3L),h.state.value.folderSelected)
+            val chosen=h.folderBatchAction("unfavorite",data)!!
+            assertEquals(setOf(1L,2L,3L),chosen.ids)
+            assertFalse(h.state.value.batchMode); assertTrue(h.state.value.folderSelected.isEmpty())
+        }
+    }
     @Test fun cacheBatchCapturesSelectionBeforeClearingUi() {
         Fixture().use { f ->
             val h=f.holder; h.toggleBatch(); h.toggleSelected("BV1"); h.toggleSelected("BV2")

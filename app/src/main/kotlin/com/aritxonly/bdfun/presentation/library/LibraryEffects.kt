@@ -35,10 +35,16 @@ internal fun LibraryEffects(runtime: LibraryRuntime) {
         val tick = chrome.searchRequest
         if (tick != ui.consumedSearch) { ui.consumedSearch = tick; if (tick > 0) runtime.interaction.toggleSearch() }
     }
-    LaunchedEffect(interaction.batchMode, interaction.selected.size, runtime.currentMode) {
-        chrome.batchVisible = interaction.batchMode; chrome.batchCount = interaction.selected.size
+    val folderTab = runtime.data.state.value.favorites.subTab == 2 &&
+        runtime.data.state.value.favorites.opened == null
+    LaunchedEffect(interaction.batchMode, interaction.selected.size, interaction.folderSelected.size,
+        runtime.currentMode, folderTab) {
+        chrome.batchVisible = interaction.batchMode
+        chrome.batchCount = if (folderTab) interaction.folderSelected.size else interaction.selected.size
         chrome.batchCanTransfer = runtime.currentMode == 0
         chrome.batchCanCache = runtime.currentMode == 2
+        // 「我的收藏与订阅」tab 且未进入某个合集时，批量操作针对合集卡片本身。
+        chrome.batchCanUnfavoriteFolder = runtime.currentMode == 0 && folderTab
     }
     DisposableEffect(chrome) { onDispose { chrome.clearBatch() } }
     LaunchedEffect(runtime.data, runtime.request.loggedIn, runtime.request.fixedMode) {

@@ -325,6 +325,7 @@ internal class AppContainer(
         val identity = sessionController.identity
         return com.aritxonly.bdfun.feature.library.application.LibraryStateHolder(
             com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api), { sessionController.identity == identity },
+            videoActionsRepository::setSeasonFav,
         )
     }
     fun spacePageResources(mid: Long) = SessionResourceSlot({ sessionController.identity }, {

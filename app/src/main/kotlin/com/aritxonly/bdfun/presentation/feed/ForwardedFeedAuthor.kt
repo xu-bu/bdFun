@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.navigateToSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -36,11 +35,7 @@ internal fun ForwardedFeedAuthor(item: FeedItem) {
                 .size(22.dp)
                 .clip(CircleShape)
                 .background(colors.surfaceContainerHighest)
-                .clickable(interactionSource = null, indication = null) {
-                    if (item.mid > 0L) {
-                        navigateToSpace(context, item.mid)
-                    }
-                },
+                .clickable(interactionSource = null, indication = null) { openFeedAuthor(context, item) },
         )
         Spacer(Modifier.width(6.dp))
         Text(
@@ -53,11 +48,7 @@ internal fun ForwardedFeedAuthor(item: FeedItem) {
             modifier = Modifier.clickable(
                 interactionSource = null,
                 indication = null,
-            ) {
-                if (item.mid > 0L) {
-                    navigateToSpace(context, item.mid)
-                }
-            },
+            ) { openFeedAuthor(context, item) },
         )
         Spacer(Modifier.weight(1f))
         Text(text = item.time, color = colors.onBackgroundVariant, fontSize = 10.sp)

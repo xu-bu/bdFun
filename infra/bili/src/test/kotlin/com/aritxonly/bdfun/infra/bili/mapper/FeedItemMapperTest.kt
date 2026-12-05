@@ -32,6 +32,18 @@ class FeedItemMapperTest {
         assertEquals(83, result.video!!.duration); assertEquals("UP", result.video!!.ownerName)
         assertEquals(0L, result.video!!.cid); assertEquals(0L, result.video!!.pubdate)
     }
+    @Test fun ugcSeasonExposesCollectionIdTitleAndCoverForAuthorJump() {
+        val season = JSONObject().put("id", 9057050).put("bvid", "BVabcdefghij")
+            .put("title", "合集名").put("cover", "//img/season.jpg")
+        val result = parseFeedItem(item(major = JSONObject().put("ugc_season", season)))!!
+        assertEquals(9057050L, result.collectionSeasonId)
+        assertEquals("合集名", result.collectionTitle)
+        assertEquals("https://img/season.jpg@120w_67h_1c.webp", result.collectionCover)
+        // id 缺失时退化到 stat.season_id，保证旧字段结构也能跳合集。
+        season.remove("id")
+        season.put("stat", JSONObject().put("season_id", 42))
+        assertEquals(42L, parseFeedItem(item(major = JSONObject().put("ugc_season", season)))!!.collectionSeasonId)
+    }
     @Test fun emptyArchiveObjectDoesNotFallBackToValidSeasonAndMissingArchiveDoes() {
         val major = JSONObject().put("archive", JSONObject()).put("ugc_season", video("BVabcdefghij"))
         assertEquals("", parseFeedItem(item(major = major))!!.video!!.bvid)

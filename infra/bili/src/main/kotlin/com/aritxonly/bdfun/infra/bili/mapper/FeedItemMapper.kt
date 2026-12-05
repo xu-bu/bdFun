@@ -64,6 +64,14 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
             title = title,
             orig = orig,
             isCollection = !ugcSeason?.s("bvid").isNullOrBlank(),
+            // 合集头像要跳合集：id / season_id / stat.season_id 三处都可能是 season id，取任一有效值。
+            collectionSeasonId = listOf(
+                ugcSeason?.l("id") ?: 0L,
+                ugcSeason?.l("season_id") ?: 0L,
+                ugcSeason?.optJSONObject("stat")?.l("season_id") ?: 0L,
+            ).firstOrNull { it > 0L } ?: 0L,
+            collectionTitle = ugcSeason?.s("title").orEmpty(),
+            collectionCover = ugcSeason?.s("cover").orEmpty().let { image(it, 120) },
             pgcCover = pgc?.s("cover").orEmpty().takeIf { it.isNotBlank() }
             ?.let { image(it, 720) }.orEmpty(),
             pgcTitle = pgc?.s("title").orEmpty(),

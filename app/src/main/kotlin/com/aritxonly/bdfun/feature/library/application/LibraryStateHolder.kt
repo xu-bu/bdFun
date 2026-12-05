@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.update
  * 状态模型见 [FavoriteUiState] / [LibraryStates.kt]。 */
 internal class LibraryStateHolder(
     private val repository: LibraryRepository, private val currentOwner: () -> Boolean = { true },
+    /** 取消订阅 UGC 合集；未注入时合集卡片不进入管理模式。 */
+    private val setSeasonFav: suspend (Long, Boolean) -> Outcome<Unit> = { _, _ -> Outcome.Failure(com.aritxonly.bdfun.core.common.AppError.Unknown("取消订阅不可用")) },
 ) {
     private val mutable = MutableStateFlow(LibraryUiState())
     val state = mutable.asStateFlow()
@@ -339,6 +341,24 @@ internal class LibraryStateHolder(
                 }
             }
             return if (!allOk) "部分操作失败，请重试" else if (moving) "已移动到「${target.title}」" else "已复制到「${target.title}」"
+        } finally { mutable.update { it.copy(busy = false) } }
+    }
+
+    /** 批量取消订阅合集：成功后从「我的收藏与订阅」列表移除；失败保留卡片。 */
+    suspend fun unfavoriteSeasons(ids: Set<Long>): String? {
+        if (!isActive || ids.isEmpty() || mutable.value.busy) return null
+        mutable.update { it.copy(busy = true) }
+        try {
+            val successful = mutableSetOf<Long>()
+            for (id in ids) {
+                if (request { setSeasonFav(id, false) } is Outcome.Success) successful += id
+            }
+            if (successful.isNotEmpty()) mutable.update {
+                if (!isActive) it else it.copy(favorites = it.favorites.copy(
+                    sub = it.favorites.sub.copy(collected = it.favorites.sub.collected.copy(
+                        folders = it.favorites.sub.collected.folders.filterNot { folder -> folder.id in successful }))))
+            }
+            return if (successful.size == ids.size) "已取消订阅 ${ids.size} 个合集" else "部分取消失败，请重试"
         } finally { mutable.update { it.copy(busy = false) } }
     }
 

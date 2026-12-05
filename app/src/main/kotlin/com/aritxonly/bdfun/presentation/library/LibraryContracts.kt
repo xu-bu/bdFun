@@ -26,6 +26,8 @@ internal data class FavoriteSubContent(
     val tab: Int = 0, val folders: List<FavoriteFolder> = emptyList(),
     val bangumi: List<BangumiCard> = emptyList(), val ready: Boolean = false,
     val opened: OpenedFolderState? = null,
+    /** 合集卡片批量选择状态：仅「我的收藏与订阅」tab 使用。 */
+    val folderSelected: Set<Long> = emptySet(),
 )
 internal data class LibraryModeContent(
     val folders: List<FavoriteFolder>, val foldersReady: Boolean, val folderIndex: Int,
@@ -39,6 +41,7 @@ internal data class LibraryModeContent(
     val subBangumi get() = sub.bangumi
     val subReady get() = sub.ready
     val opened get() = sub.opened
+    val folderSelected get() = sub.folderSelected
 }
 internal data class LibraryModeLayout(
     val mode: Int, val title: String, val showModeTabs: Boolean, val isActive: Boolean,
@@ -49,6 +52,9 @@ internal data class LibraryModeLayout(
     val onEnterBatch: (String) -> Unit = {},
     /** 稍后再看单卡缓存：入队缓存并从稍后再看移除。 */
     val onCacheWatchLater: (HistoryItem) -> Unit = {},
+    /** 合集卡片长按进入批量管理与点击切换选中。 */
+    val onEnterFolderBatch: (Long) -> Unit = {},
+    val onToggleFolderSelected: (Long) -> Unit = {},
 )
 internal class LibraryModeActions(
     val owner: Any, val onSelectMode: (Int) -> Unit, val onToggleSelected: (String) -> Unit,

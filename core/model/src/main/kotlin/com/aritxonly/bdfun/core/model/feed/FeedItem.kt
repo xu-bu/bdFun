@@ -26,6 +26,9 @@ data class FeedItem(
     val orig get() = attachments.orig
     val authorVip get() = author.authorVip
     val isCollection get() = attachments.isCollection
+    val collectionSeasonId get() = attachments.collectionSeasonId
+    val collectionTitle get() = attachments.collectionTitle
+    val collectionCover get() = attachments.collectionCover
     val pgcCover get() = attachments.pgcCover
     val pgcTitle get() = attachments.pgcTitle
     val pgcLabel get() = attachments.pgcLabel
@@ -58,6 +61,11 @@ data class FeedAttachments(
     val orig: FeedItem? = null,
     /** 合集 / UGC 合集视频，封面上显示「合集」小胶囊。 */
     val isCollection: Boolean = false,
+    /** UGC 合集 id（ugc_season.id / season_id）：> 0 时头像与昵称点击进入合集。 */
+    val collectionSeasonId: Long = 0L,
+    /** 合集标题与封面：动态头部用合集名代替 UP 名时展示。 */
+    val collectionTitle: String = "",
+    val collectionCover: String = "",
     /** 番剧 / 电影 / 纪录片等 PGC 内容（动态 PGC 卡）。 */
     val pgcCover: String = "",
     val pgcTitle: String = "",
