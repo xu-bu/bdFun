@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.core.application
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.model.cache.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -160,6 +161,67 @@ class DownloadQueueStateHolderTest {
         queue.setRetryResolver { Outcome.Success(CacheRetryUrls("video", "audio")) }
         // 正在下载，不是 Failed，retry 应拒绝
         assertFalse(queue.retry(queue.items.single().id))
+        queue.close()
+    }
+
+    @Test fun retryAllFailedRetriesOnlyFailedItemsAndReportsCount() = runBlocking {
+        val files = CacheFilesFake().apply {
+            restored = listOf(
+                cacheEntry(status = CacheStatus.Failed, id = "failed_1"),
+                cacheEntry(status = CacheStatus.Failed, id = "failed_2"),
+                cacheEntry(status = CacheStatus.Completed, id = "done"),
+                cacheEntry(status = CacheStatus.Queued, id = "queued"),
+            )
+        }
+        val transfer = CacheTransferFake(files)
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        withTimeout(5000) { queue.state.first { it.size == 4 } }
+        // 未注入解析器：一项都不发起
+        assertEquals(0, queue.retryAllFailed())
+        assertEquals(4, queue.items.size)
+
+        val resolved = mutableListOf<String>()
+        queue.setRetryResolver { entry -> resolved += entry.id; Outcome.Success(CacheRetryUrls("video", "audio")) }
+        assertEquals(2, queue.retryAllFailed())
+        assertEquals(setOf("failed_1", "failed_2"), resolved.toSet())
+        assertEquals(CacheStatus.Completed, queue.items.first { it.id == "failed_1" }.status)
+        assertEquals(CacheStatus.Completed, queue.items.first { it.id == "failed_2" }.status)
+        assertEquals(CacheStatus.Completed, queue.items.first { it.id == "done" }.status)
+        queue.close()
+    }
+
+    @Test fun onLoadedRegisteredBeforeLoadCompletesFiresAfterRestore() = runBlocking {
+        val entered = java.util.concurrent.CountDownLatch(1); val release = java.util.concurrent.CountDownLatch(1)
+        val files = object : CacheFilesFake() {
+            override fun read(): List<com.aritxonly.bdfun.core.model.cache.CachedVideo> {
+                entered.countDown(); check(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                return listOf(cacheEntry(status = CacheStatus.Failed, id = "failed"))
+            }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val transfer = CacheTransferFake(files)
+        val queue = cacheQueue(files, transfer, scope)
+        queue.setOnLoaded {
+            queue.setRetryResolver { Outcome.Success(CacheRetryUrls("video", "audio")) }
+            queue.retryAllFailed()
+        }
+        queue.initialize()
+        try {
+            assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            release.countDown()
+            withTimeout(5000) { queue.state.first { it.any { row -> row.id == "failed" && row.status == CacheStatus.Completed } } }
+            assertEquals(CacheStatus.Completed, queue.items.first { it.id == "failed" }.status)
+        } finally { release.countDown(); queue.close(); scope.cancel() }
+    }
+
+    @Test fun setOnLoadedFiresImmediatelyWhenAlreadyLoaded() = runBlocking {
+        val files = CacheFilesFake().apply { restored = listOf(cacheEntry(id = "restored")) }
+        val queue = cacheQueue(files, CacheTransferFake(files)); queue.initialize()
+        // 恢复项出现在 state里，说明加载协程已跑完并把 loaded 置位。
+        withTimeout(5000) { queue.state.first { it.any { row -> row.id == "restored" } } }
+        var calls = 0
+        queue.setOnLoaded { calls++ }
+        assertEquals(1, calls)
         queue.close()
     }
 

@@ -43,6 +43,15 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
     @Volatile private var loaded = false
     @Volatile private var started = false
     @Volatile private var closed = false
+    private var onLoaded: (() -> Unit)? = null
+    /**
+     * 注册本地存储读取完成后的回调；若此刻已加载完则立即调用一次。
+     * 用于冷启动时等失败项从磁盘恢复后再发起自动重试——注册晚于加载完成也能生效。
+     */
+    fun setOnLoaded(action: () -> Unit) {
+        onLoaded = action
+        if (loaded) action()
+    }
     fun initialize() {
         synchronized(this) {
             if (started || closed) return
@@ -60,6 +69,7 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
                 val hadDeletions = deletedDuringLoad.isNotEmpty()
                 deletedDuringLoad.clear()
                 if (hadDeletions) persistNow()
+                onLoaded?.invoke()
             }
         }
     }
@@ -141,6 +151,19 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
         job.start()
         if (storage.readDanmaku(id) == null) saveDanmaku(id, entry.cid, entry.durationSec)
         return true
+    }
+
+    /**
+     * 批量重试所有失败项（冷启动 WiFi 自动恢复用）。返回实际发起重试的数量。
+     * 逐项走 [retry]，因此同样受"必须已注入解析器 / 条目处于 Failed"约束。
+     */
+    fun retryAllFailed(): Int {
+        if (closed || retryResolver == null) return 0
+        // 先快照 id：retry 会立即改变条目状态，边遍历边改会漏项。
+        val failedIds = items.filter { it.status == CacheStatus.Failed }.map { it.id }
+        var started = 0
+        for (id in failedIds) if (retry(id)) started++
+        return started
     }
 
     private fun errorText(result: Outcome.Failure) = when (val e = result.error) {
