@@ -73,6 +73,11 @@ internal fun CacheScreen(
                     onToggleSelect = {
                         selectedIds = if (entry.id in selectedIds) selectedIds - entry.id else selectedIds + entry.id
                     },
+                    onDelete = { id ->
+                        queue.delete(id)
+                        selectedIds = selectedIds - id
+                        context.showToast("已删除缓存")
+                    },
                     onOpen = onOpen,
                     onOpenDetail = onOpenDetail,
                 )

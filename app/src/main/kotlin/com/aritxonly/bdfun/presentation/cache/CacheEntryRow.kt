@@ -4,44 +4,56 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.application.DownloadQueueStateHolder
 import com.aritxonly.bdfun.core.model.cache.CacheStatus
+import com.aritxonly.bdfun.core.model.cache.CachedVideo
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.teak.common.settings.TeakSettingsCard
 import top.yukonga.miuix.kmp.basic.Checkbox
-import androidx.compose.ui.state.ToggleableState
 
 /**
- * 单条缓存：长按进入管理模式；管理模式下点击=勾选，普通模式点击=播放。
- * 点击事件放在最外层，避免与内部「详情/重试」按钮的点击混淆。
+ * 单条缓存：左滑露出删除键（单条删除）；长按进入批量管理模式，管理模式下点击=勾选。
+ * 两种操作互斥——管理模式开启时禁用左滑，避免手势互相干扰。
  */
 @Composable
 internal fun CacheEntryRow(
-    entry: com.aritxonly.bdfun.core.model.cache.CachedVideo,
+    entry: CachedVideo,
     queue: DownloadQueueStateHolder,
     manageMode: Boolean,
     selected: Boolean,
     onEnterManage: () -> Unit,
     onToggleSelect: () -> Unit,
+    onDelete: (String) -> Unit,
     onOpen: (VideoItem) -> Unit,
     onOpenDetail: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val oneTake = rememberOneTakeAnchor()
     val cacheRadiusPx = with(LocalDensity.current) { 16.dp.toPx() }
-    Box(
-        modifier = Modifier
-            .padding(bottom = 10.dp)
-            .then(oneTake.modifier)
-            .combinedClickable(
+    var revealed by remember { mutableStateOf(false) }
+    CacheSwipeRow(
+        isRevealed = revealed,
+        onRevealChange = { revealed = it },
+        enabled = !manageMode,
+        onDelete = { onDelete(entry.id) },
+        modifier = Modifier.padding(bottom = 10.dp).then(oneTake.modifier),
+    ) {
+        Box(
+            modifier = Modifier.combinedClickable(
                 interactionSource = null,
                 indication = null,
                 onClick = {
                     when {
+                        revealed -> revealed = false
                         manageMode -> onToggleSelect()
                         entry.status != CacheStatus.Completed -> Unit
                         else -> oneTake.open(
@@ -51,34 +63,40 @@ internal fun CacheEntryRow(
                         ) { onOpen(queue.video(entry)) }
                     }
                 },
-                onLongClick = onEnterManage,
+                // 展开态下长按：先收起再进批量，一次手势完成，不必先点空白收起。
+                onLongClick = {
+                    if (revealed) revealed = false
+                    onEnterManage()
+                },
             ),
-    ) {
-        TeakSettingsCard {
-            CacheRow(
-                entry = entry,
-                cover = queue.cover(entry),
-                onOpenDetail = {
-                    val bvid = entry.bvid
-                    if (bvid.isBlank()) {
-                        context.showToast("该缓存缺少视频标识，无法打开详情")
+        ) {
+            TeakSettingsCard {
+                CacheRow(
+                    entry = entry,
+                    cover = queue.cover(entry),
+                    onOpenDetail = {
+                        val bvid = entry.bvid
+                        if (bvid.isBlank()) {
+                            context.showToast("该缓存缺少视频标识，无法打开详情")
+                        } else {
+                            onOpenDetail(bvid)
+                        }
+                    },
+                    onRetry = {
+                        if (queue.retry(entry.id)) {
+                            context.showToast("正在重新缓存…")
+                        } else {
+                            context.showToast("暂时无法重试，可左滑删除后重新缓存")
+                        }
+                    },
+                    selection = if (manageMode) {
+                        { CacheSelectCheckbox(selected) }
                     } else {
-                        onOpenDetail(bvid)
-                    }
-                },
-                onRetry = {
-                    if (queue.retry(entry.id)) {
-                        context.showToast("正在重新缓存…")
-                    } else {
-                        context.showToast("暂时无法重试，可进入管理模式删除后重新缓存")
-                    }
-                },
-                selection = if (manageMode) {
-                    { CacheSelectCheckbox(selected) }
-                } else {
-                    null
-                },
-            )
+                        null
+                    },
+                    actionsEnabled = !revealed,
+                )
+            }
         }
     }
 }
