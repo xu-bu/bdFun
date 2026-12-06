@@ -44,8 +44,8 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun UpdatePage(current: String, state: UpdateUiState, download: String,
-    onCheck: () -> Unit, onDownload: () -> Unit, onHistory: () -> Unit, onBrowser: (String) -> Unit,
+fun UpdatePage(current: String, state: UpdateUiState,
+    onCheck: () -> Unit, onOpenRelease: () -> Unit, onHistory: () -> Unit, onBrowser: (String) -> Unit,
     animationsEnabled: Boolean = true) {
     AnimatedContent(targetState = state.history, modifier = Modifier.fillMaxSize(),
         transitionSpec = {
@@ -56,13 +56,13 @@ fun UpdatePage(current: String, state: UpdateUiState, download: String,
             } else EnterTransition.None togetherWith ExitTransition.None
         }, label = "updateChangelogNavigation") { showLogs ->
         if (showLogs) com.aritxonly.bdfun.ui.ChangelogContent(state.releases, state.checking, state.error, onCheck)
-        else UpdateCheckContent(current, state.copy(history = false), download, onCheck, onDownload, onHistory, onBrowser)
+        else UpdateCheckContent(current, state.copy(history = false), onCheck, onOpenRelease, onHistory, onBrowser)
     }
 }
 
 @Composable
-private fun UpdateCheckContent(current: String, state: UpdateUiState, download: String,
-    onCheck: () -> Unit, onDownload: () -> Unit, onHistory: () -> Unit, onBrowser: (String) -> Unit) {
+private fun UpdateCheckContent(current: String, state: UpdateUiState,
+    onCheck: () -> Unit, onOpenRelease: () -> Unit, onHistory: () -> Unit, onBrowser: (String) -> Unit) {
     val scroll = rememberScrollState()
     TrackTeakPageScroll(scroll)
     val surface = MiuixTheme.colorScheme.surface
@@ -83,7 +83,7 @@ private fun UpdateCheckContent(current: String, state: UpdateUiState, download: 
             }
         }
         CompositionLocalProvider(LocalTeakBackdrop provides backdrop) {
-            UpdateBottomActions(state, download, onCheck, onDownload, onHistory,
+            UpdateBottomActions(state, onCheck, onOpenRelease, onHistory,
                 Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -111,8 +111,8 @@ private fun UpdateNotesCard(release: UpdateRelease, current: String, onBrowser: 
 }
 
 @Composable
-private fun UpdateBottomActions(state: UpdateUiState, download: String, onCheck: () -> Unit,
-    onDownload: () -> Unit, onHistory: () -> Unit, modifier: Modifier) {
+private fun UpdateBottomActions(state: UpdateUiState, onCheck: () -> Unit,
+    onOpenRelease: () -> Unit, onHistory: () -> Unit, modifier: Modifier) {
     val colors = MiuixTheme.colorScheme
     // 检查时按钮会禁用；库默认禁用色为蓝色，必须跟随本页主色。
     val primaryButtons = ButtonDefaults.buttonColorsPrimary(
@@ -122,11 +122,10 @@ private fun UpdateBottomActions(state: UpdateUiState, download: String, onCheck:
         colors.surface.copy(alpha = 0f), colors.surface.copy(alpha = .65f), colors.surface.copy(alpha = .96f))))
         .navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (download.isNotBlank()) Text(download, fontSize = 13.sp)
         if (state.release != null && !state.history) {
-            TeakGlassButton(onClick = onDownload, prominent = true, capsule = true, colors = primaryButtons,
-                enabled = state.release.apk != null, modifier = Modifier.fillMaxWidth(), minHeight = 48.dp) {
-                Text(if (state.release.apk != null) "下载更新" else "此版本暂无 APK", color = colors.onPrimary)
+            TeakGlassButton(onClick = onOpenRelease, prominent = true, capsule = true, colors = primaryButtons,
+                modifier = Modifier.fillMaxWidth(), minHeight = 48.dp) {
+                Text("前往发布页", color = colors.onPrimary)
             }
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TeakGlassButton(onClick = onCheck, enabled = !state.checking, prominent = true, colors = primaryButtons,

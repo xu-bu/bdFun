@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun
 
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.core.common.Outcome
@@ -21,10 +23,14 @@ internal fun ComponentActivity.checkUpdateOnStartup() {
             if (release.version.code > BuildConfig.VERSION_CODE && !isFinishing && !isDestroyed) {
                 android.app.AlertDialog.Builder(this@checkUpdateOnStartup)
                     .setTitle("发现新版本 ${release.version.name}")
-                    .setMessage("已有新版本可下载，是否查看更新日志？")
+                    .setMessage("前往 GitHub 发布页下载安装？")
                     .setNegativeButton("稍后", null)
-                    .setPositiveButton("查看更新") { _, _ ->
-                        startActivity(Intent(this@checkUpdateOnStartup, UpdateActivity::class.java))
+                    .setPositiveButton("前往发布页") { _, _ ->
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.page)))
+                        } catch (_: Exception) {
+                            Toast.makeText(this@checkUpdateOnStartup, "无法打开浏览器", Toast.LENGTH_SHORT).show()
+                        }
                     }.show()
             }
         }
