@@ -18,6 +18,8 @@ dependencies {
     implementation(project(":core:model"))
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+    // SimpleCache/CacheDataSource 在 media3-datasource（exoplayer 已传递），数据库 provider 显式声明。
+    implementation(libs.media3.database)
     implementation(libs.androidx.media)
     implementation(libs.androidx.core)
     implementation(libs.coil.core)

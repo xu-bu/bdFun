@@ -108,11 +108,15 @@ class Media3PlaybackController(
         buffering.begin(source.mediaKey ?: source.videoUrl)
         val http = DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(30_000).setUserAgent(source.userAgent).setDefaultRequestProperties(source.headers)
-        val data = DefaultDataSource.Factory(appContext, http)
-        val video: MediaSource = ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(source.videoUrl))
+        val raw = DefaultDataSource.Factory(appContext, http)
+        // 网络源套磁盘缓存：播过的片段落盘，seek 回退命中本地数据秒开；本地已下载视频直读。
+        val videoFactory = if (isCacheableUrl(source.videoUrl)) cachedDataSourceFactory(appContext, raw) else raw
+        val video: MediaSource = ProgressiveMediaSource.Factory(videoFactory).createMediaSource(MediaItem.fromUri(source.videoUrl))
         val audioUrl = source.audioUrl
         val media = if (audioUrl.isNullOrBlank()) video else MergingMediaSource(video,
-            ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(audioUrl)))
+            ProgressiveMediaSource.Factory(
+                if (isCacheableUrl(audioUrl)) cachedDataSourceFactory(appContext, raw) else raw,
+            ).createMediaSource(MediaItem.fromUri(audioUrl)))
         mutableState.value = mutableState.value.copy(error = null)
         // 起始位置随媒体源一次提交，避免 prepare 后再 seek 短暂发布零进度。
         // 位置必须在媒体时长内，否则合并源 seek 会直接失败（表现为根本播不了）。
