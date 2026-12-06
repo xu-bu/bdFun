@@ -15,11 +15,12 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun LibraryEffects(runtime: LibraryRuntime) {
     val interaction by androidx.compose.runtime.key(runtime.interaction) { runtime.interaction.state.collectAsState() }
+    val libraryState by runtime.data.state.collectAsState()
     val chrome = runtime.chrome
     val ui = runtime.presentation
     LaunchedEffect(runtime.interaction, runtime.pager.currentPage) { runtime.interaction.pageChanged() }
     BackHandler {
-        if (runtime.currentMode == 0 && runtime.data.state.value.favorites.opened != null) {
+        if (runtime.currentMode == 0 && libraryState.favorites.opened != null) {
             runtime.closeFolder()
         } else if (runtime.interaction.back()) runtime.navigation.onBack()
     }
@@ -35,8 +36,8 @@ internal fun LibraryEffects(runtime: LibraryRuntime) {
         val tick = chrome.searchRequest
         if (tick != ui.consumedSearch) { ui.consumedSearch = tick; if (tick > 0) runtime.interaction.toggleSearch() }
     }
-    val folderTab = runtime.data.state.value.favorites.subTab == 2 &&
-        runtime.data.state.value.favorites.opened == null
+    val folderTab = libraryState.favorites.subTab == 2 &&
+        libraryState.favorites.opened == null
     LaunchedEffect(interaction.batchMode, interaction.selected.size, interaction.folderSelected.size,
         runtime.currentMode, folderTab) {
         chrome.batchVisible = interaction.batchMode
