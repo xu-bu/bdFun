@@ -49,10 +49,7 @@ internal class AppContainer(
         com.aritxonly.bdfun.cast.NvaCastClient(com.aritxonly.bdfun.infra.cast.NvaClient())
     /** NVA 的 Play 需要 access_key 才能让电视取到高清流与弹幕（TV 端另需登录）。 */
     val castAccessKey: () -> String = { api.cookieJar.value("access_key") }
-    /**
-     * 进程级投屏会话：扫描页选中设备后即 finish 回视频页，会话必须活过那个 Activity。
-     * 用独立的 SupervisorJob，避免随任何页面生命周期被取消导致电视收不到 Stop/遥控指令。
-     */
+    /** 进程级投屏会话：独立 SupervisorJob，避免页面销毁导致电视收不到 Stop/遥控指令。 */
     val castSession: com.aritxonly.bdfun.presentation.cast.CastSessionController by lazy {
         com.aritxonly.bdfun.presentation.cast.CastSessionController(
             videoRepository = videoRepository,
@@ -60,6 +57,13 @@ internal class AppContainer(
             accessKey = castAccessKey, clientFactory = ::createNvaClient,
             syncDanmakuConfig = { config -> videoMetadataRepository.syncDanmakuConfig(config) },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            keepAlive = context?.let { ctx ->
+                val port = com.aritxonly.bdfun.infra.cast.CastKeepAlive(ctx)
+                object : com.aritxonly.bdfun.presentation.cast.CastKeepAlivePort {
+                    override fun acquire() = port.acquire()
+                    override fun release() = port.release()
+                }
+            },
         )
     }
     val liveReads by lazy {

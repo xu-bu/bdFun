@@ -15,6 +15,8 @@ import com.aritxonly.bdfun.core.domain.cast.nvaQualityPayload
 import com.aritxonly.bdfun.core.domain.cast.nvaSeekPayload
 import com.aritxonly.bdfun.core.domain.cast.nvaSendDanmakuPayload
 import com.aritxonly.bdfun.core.domain.cast.nvaSpeedPayload
+import com.aritxonly.bdfun.core.domain.cast.nvaVolumePayload
+import com.aritxonly.bdfun.core.domain.cast.parseNvaVolume
 import com.aritxonly.bdfun.core.domain.cast.parseNvaPlayState
 import com.aritxonly.bdfun.core.domain.cast.parseNvaProgress
 import com.aritxonly.bdfun.core.domain.cast.parseNvaQuality
@@ -43,23 +45,21 @@ data class CastSessionState(
     val qualityOptions: List<NvaQualityOption> = emptyList(),
     val speed: Float = 1f,
     val danmakuOn: Boolean = true,
+    /** 遥控相关的瞬时状态单独成组，避免主构造参数超过 12。 */
+    val remote: CastRemoteState = CastRemoteState(),
     val message: String? = null,
-)
+) {
+    /** 电视端音量 0..100；手机端保持静音，遥控只改电视音量。 */
+    val volume get() = remote.volume
+    /** 被动断线后的重连中状态：UI 保留"投屏中"并提示，别显示断开。 */
+    val reconnecting get() = remote.reconnecting
+}
 
 enum class CastStatus { Idle, Connecting, Playing, Error }
 
 /**
- * 投屏会话编排（B 站 NVA 协议）。
- *
- * 与 DLNA 的本质区别：电视自己按 aid/cid 取流，手机只发 Play/遥控/弹幕指令，
- * 不需要本地流代理，也没有 Referer 问题。手机通过 TV 推来的 OnProgress 同步进度，
- * 并按进度把本地弹幕逐条 SendDanmaku 给电视渲染（需 TV 端登录）。
- *
- * 会话是**进程级**的：扫描页 CastActivity 选完设备就 finish 回视频页，
- * 之后由视频页自己驱动电视（静音 + 拖进度同步）。所以本类不能挂在 Activity 的
- * lifecycleScope 上，scope 由 AppContainer 用 SupervisorJob 提供。
- *
- * 分层：这是 app 层用例编排（组合多个仓储 + NVA 客户端），不放 core:domain。
+ * 投屏会话编排（B 站 NVA 协议）：电视按 aid/cid 自取流，手机只发遥控/弹幕指令。
+ * 会话是进程级的——扫描页选完设备即 finish，故不能挂在 Activity 的 lifecycleScope 上。
  */
 internal class CastSessionController(
     private val videoRepository: VideoRepository,
@@ -68,6 +68,8 @@ internal class CastSessionController(
     private val clientFactory: () -> CastClient,
     private val syncDanmakuConfig: suspend (DanmakuCloudConfig) -> Outcome<Unit>,
     private val scope: CoroutineScope,
+    /** 锁屏保活：投屏期间持有 WakeLock/WifiLock，断开时释放。允许为空便于纯 JVM 测试。 */
+    private val keepAlive: CastKeepAlivePort? = null,
 ) {
     private val mutable = MutableStateFlow(CastSessionState())
     val state: StateFlow<CastSessionState> = mutable.asStateFlow()
@@ -136,6 +138,8 @@ internal class CastSessionController(
                 if (!device.canCast) {
                     return@launch fail("这台设备不支持哔哩必连投屏，请使用云视听小电视等 B 站 TV 端")
                 }
+                // 锁屏保活：TV 每秒 ping 依赖 TCP 长连接，Doze 会掐断它。
+                keepAlive?.acquire()
                 // 1. 连 NVA 长连接并握手
                 val nva = clientFactory()
                 val connected = nva.connect(device.nvaHost, device.nvaPort)
@@ -154,10 +158,10 @@ internal class CastSessionController(
                 }
                 val effectiveCid = if (cid > 0) cid else detail.cid
 
-                // 电视按账号配置渲染自取弹幕：同步为描边，避免重墨样式在 TV 上显示成方框。
-                // 同步失败不能阻断投屏，只记日志。
-                when (val sync = syncDanmakuConfig(danmakuConfig)) {
-                    is Outcome.Failure -> TeakDebugLog.record("CAST", "弹幕样式同步失败：${errText(sync)}")
+                // 电视按账号配置渲染自取弹幕：重墨(0)在 TV 上会显示成方框，投屏强制描边(1)。
+                // 显式 copy 覆盖账号里可能残留的重墨/投影设置；失败也要让用户看到，别静默。
+                when (val sync = syncDanmakuConfig(danmakuConfig.copy(fontBorder = 1))) {
+                    is Outcome.Failure -> TeakDebugLog.record("CAST", "弹幕描边同步失败：${errText(sync)}")
                     is Outcome.Success -> Unit
                 }
 
@@ -233,14 +237,49 @@ internal class CastSessionController(
             launch {
                 nva.replies.collect { reply ->
                     TeakDebugLog.record("CAST", "TV reply #${reply.seq}: ${reply.json ?: "<empty>"}")
+                    val vol = parseNvaVolume(reply.json)
+                    if (vol >= 0) mutable.value = mutable.value.copy(remote = mutable.value.remote.copy(volume = vol))
                 }
             }
             launch {
                 nva.disconnected.collect { reason ->
                     if (mutable.value.status == CastStatus.Playing) {
-                        fail(reason)
+                        reconnect(reason)
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * 被动断线（多为锁屏 Doze 掐断 WiFi）后的重连：电视那边通常还在播，
+     * 所以保留"投屏中"状态与静音，只重连 TCP + 恢复推送。几次都失败才提示断开。
+     * 用快照里的设备地址重连；重连期间 UI 显示"正在重连"。
+     */
+    private fun reconnect(reason: String) {
+        val device = mutable.value.device ?: return fail(reason)
+        if (mutable.value.reconnecting) return
+        mutable.value = mutable.value.copy(remote = mutable.value.remote.copy(reconnecting = true), message = "连接中断，正在重连…")
+        scope.launch {
+            try {
+                var attempt = 0
+                while (attempt < RECONNECT_ATTEMPTS && mutable.value.status == CastStatus.Playing) {
+                    attempt++
+                    TeakDebugLog.record("CAST", "重连第 $attempt 次：$reason")
+                    val next = clientFactory()
+                    val connected = next.connect(device.nvaHost, device.nvaPort)
+                    if (connected is Outcome.Success<*>) {
+                        client = next
+                        observeFrames(next)
+                        next.sendCommand("GetVolume")
+                        mutable.value = mutable.value.copy(remote = mutable.value.remote.copy(reconnecting = false), message = "已重新连接电视")
+                        return@launch
+                    }
+                    kotlinx.coroutines.delay(RECONNECT_DELAY_MS)
+                }
+                if (mutable.value.status == CastStatus.Playing) fail("投屏连接已断开：${reason}")
+            } catch (e: Exception) {
+                fail("投屏重连失败：${e.message ?: "未知错误"}")
             }
         }
     }
@@ -267,6 +306,36 @@ internal class CastSessionController(
     fun setQuality(qn: Int) = send("SwitchQn", nvaQualityPayload(qn)) { copy(quality = qn, message = null) }
     fun setSpeed(speed: Float) = send("SwitchSpeed", nvaSpeedPayload(speed.toString())) { copy(speed = speed, message = null) }
     fun setDanmaku(on: Boolean) = send("SwitchDanmaku", nvaDanmakuSwitchPayload(on)) { copy(danmakuOn = on, message = null) }
+
+    /**
+     * 调电视音量：手机播放器仍保持静音，不碰手机音量键，只发 NVA SetVolume。
+     * 未知当前音量时先 GetVolume，等电视回复后再改，避免跳到错误的绝对值。
+     */
+    fun adjustVolume(delta: Int) {
+        val c = client ?: return
+        if (mutable.value.status != CastStatus.Playing) return
+        scope.launch {
+            var current = mutable.value.volume
+            if (current < 0) {
+                when (val query = c.sendCommand("GetVolume")) {
+                    is Outcome.Failure -> {
+                        mutable.value = mutable.value.copy(message = errText(query))
+                        return@launch
+                    }
+                    is Outcome.Success<*> -> Unit
+                }
+                // 回复帧在 observeFrames 里异步到达，稍等一拍再读。
+                kotlinx.coroutines.delay(VOLUME_QUERY_DELAY_MS)
+                current = mutable.value.volume
+            }
+            val target = (if (current >= 0) current else 50) + delta
+            val volume = target.coerceIn(0, 100)
+            when (val result = c.sendCommand("SetVolume", nvaVolumePayload(volume))) {
+                is Outcome.Success<*> -> mutable.value = mutable.value.copy(remote = mutable.value.remote.copy(volume = volume), message = null)
+                is Outcome.Failure -> mutable.value = mutable.value.copy(message = errText(result))
+            }
+        }
+    }
 
     /** 主动断开：停 TV 播放 + 关连接 + 停监听 + 手机恢复出声。 */
     fun disconnect() {
@@ -298,12 +367,20 @@ internal class CastSessionController(
         client = null
         danmakuList = emptyList()
         danmakuCursor = 0
+        keepAlive?.release()
     }
 
     private fun fail(message: String) {
         // 连上之前/播放中出错都要把手机声音还回去，否则用户只剩静音画面。
         phonePlayback?.setMuted(false)
-        mutable.value = mutable.value.copy(status = CastStatus.Error, playing = false, message = message)
+        keepAlive?.release()
+        mutable.value = mutable.value.copy(status = CastStatus.Error, playing = false, remote = mutable.value.remote.copy(reconnecting = false), message = message)
+    }
+
+    private companion object {
+        const val RECONNECT_ATTEMPTS = 3
+        const val RECONNECT_DELAY_MS = 1200L
+        const val VOLUME_QUERY_DELAY_MS = 250L
     }
 
     private fun errText(result: Outcome<*>) = when (result) {

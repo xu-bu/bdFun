@@ -109,4 +109,13 @@ class NvaPayloadsTest {
         assertEquals("""{"open":"true"}""", nvaDanmakuSwitchPayload(true))
         assertEquals("""{"volume":30}""", nvaVolumePayload(30))
     }
+
+    @Test
+    fun `解析 GetVolume 回复并限制音量范围`() {
+        assertEquals(30, parseNvaVolume("""{"volume":30}"""))
+        assertEquals(0, parseNvaVolume("""{"volume":-5}"""))
+        assertEquals(100, parseNvaVolume("""{"volume":150}"""))
+        assertEquals(-1, parseNvaVolume("""{"playState":4}"""))
+        assertEquals(-1, parseNvaVolume(null))
+    }
 }

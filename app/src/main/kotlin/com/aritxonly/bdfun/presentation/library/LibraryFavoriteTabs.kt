@@ -2,9 +2,10 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -20,10 +21,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,24 +57,36 @@ internal fun LibraryFavoriteSubTabs(selected: Int, onSelect: (Int) -> Unit) {
         val widest = FAVORITE_SUB_TABS.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
         maxOf(88.dp, with(density) { widest.toDp() } + 20.dp)
     }
-    // 在 tab 行左右滑切换：阈值取 48dp，避免点 tab 时的轻微抖动误切。
-    val swipeThreshold = androidx.compose.runtime.remember(density) { with(density) { 48.dp.toPx() } }
-    Box(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+    // 左右滑切换二级 tab：阈值 48dp，超过后立刻消费事件，避免父级 HorizontalPager
+    // 同时切走主 tab。用 Initial pass 先于 horizontalScroll / TeakPagerTabs 的 clickable 拿到指针。
+    val swipeThreshold = remember(density) { with(density) { 48.dp.toPx() } }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(selected) {
+        // 滑到的 tab 可能超出屏幕，滚到选中项附近，保证下划线可见。
+        val offset = with(density) { (itemWidth * selected).toPx() }.toInt()
+        scrollState.animateScrollTo(offset.coerceIn(0, scrollState.maxValue))
+    }
+    Box(modifier = Modifier.fillMaxWidth().horizontalScroll(scrollState)
         .pointerInput(selected) {
-            var total = 0f
-            var consumed = false
-            detectHorizontalDragGestures(
-                onDragStart = { total = 0f; consumed = false },
-                onHorizontalDrag = { _, delta ->
-                    total += delta
-                    if (!consumed && kotlin.math.abs(total) >= swipeThreshold) {
-                        consumed = true
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var total = 0f
+                var switched = false
+                var previousX = down.position.x
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    total += change.position.x - previousX
+                    previousX = change.position.x
+                    if (!switched && kotlin.math.abs(total) >= swipeThreshold) {
+                        switched = true
                         val next = (selected + if (total > 0) -1 else 1)
                             .coerceIn(0, FAVORITE_SUB_TABS.lastIndex)
                         if (next != selected) onSelect(next)
                     }
-                },
-            )
+                    if (switched) change.consume()
+                } while (event.changes.any { it.pressed })
+            }
         }) {
         TeakPagerTabs(
             options = FAVORITE_SUB_TABS,
@@ -109,12 +125,13 @@ internal fun LibraryFavoriteFolderCard(folder: FavoriteFolder, onClick: () -> Un
             .clip(RoundedCornerShape(10.dp))
             .background(colors.surfaceContainer)
             .border(if (selected) 2.dp else 0.dp, borderColor, RoundedCornerShape(10.dp))
-            .clickable(interactionSource = null, indication = null) {
-                if (batchMode) onSelect() else onClick()
-            }
-            .pointerInput(batchMode) {
-                if (!batchMode) detectTapGestures(onLongPress = { onLongClick() })
-            },
+            // clickable 与 detectTapGestures 叠用时后者会消费掉 tap，导致卡片点不进去。
+            // 合并成 combinedClickable：普通模式点开合集 / 长按进批量，管理模式点选。
+            .combinedClickable(
+                interactionSource = null, indication = null,
+                onClick = { if (batchMode) onSelect() else onClick() },
+                onLongClick = if (batchMode) null else { { onLongClick() } },
+            ),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(colors.surfaceContainerHigh),

@@ -68,6 +68,12 @@ fun nvaSpeedPayload(speed: String) = buildJson { str("speed", speed) }
 fun nvaDanmakuSwitchPayload(open: Boolean) = buildJson { str("open", open.toString()) }
 fun nvaVolumePayload(volume: Int) = buildJson { raw("volume", volume.toString()) }
 
+/** 解析 GetVolume 的回复（{"volume":30}）；取不到返回 -1，让上层保留上次已知值。 */
+fun parseNvaVolume(json: String?): Int {
+    if (json.isNullOrBlank() || !json.contains("\"volume\"")) return -1
+    return parseJsonLong(json, "volume").toInt().coerceIn(0, 100)
+}
+
 /**
  * 把一条本地弹幕转成 NVA SendDanmaku 参数。
  *
