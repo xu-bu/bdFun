@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "tag": "vpreview-7.24",
+      "name": "preview-7.24",
+      "code": 724,
+      "notes": "- 修复 收藏卡片点击与二级 tab 滑动，重做投屏悬浮控制器",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.24",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.24/bdFun-vpreview-7.24.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.23",
+      "name": "preview-7.23",
+      "code": 723,
+      "notes": "- 修复 composition 中读取 StateFlow.value 导致的 lint 失败",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.23",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.23/bdFun-vpreview-7.23.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.22",
+      "name": "preview-7.22",
+      "code": 722,
+      "notes": "- 新增 WiFi 下冷启动自动重试所有失败的缓存任务\n\n- 重构 三处更新入口统一跳 GitHub 发布页，移除应用内下载\n\n- 新增 恢复左滑单条删除，与长按批量管理并存\n\n- 新增 接入磁盘播放缓存，1GB 上限让 seek 回退秒开",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.22",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.22/bdFun-vpreview-7.22.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.21",
+      "name": "preview-7.21",
+      "code": 721,
+      "notes": "- 新增 动态合集头像跳合集、合集卡片批量管理、收藏页二级 tab 滑动",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.21",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.21/bdFun-vpreview-7.21.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.20",
+      "name": "preview-7.20",
+      "code": 720,
+      "notes": "- 新增 稍后再看批量管理支持缓存选中视频",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.20",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.20/bdFun-vpreview-7.20.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.19",
+      "name": "preview-7.19",
+      "code": 719,
+      "notes": "- 修复 关于页更新提示改为跳转发布页并避免 banner 提前消失",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.19",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.19/bdFun-vpreview-7.19.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.18",
+      "name": "preview-7.18",
+      "code": 718,
+      "notes": "- 新增 弹幕稳定 60 帧，全屏刷新率分档\n\n- 修复 装扮请求成功但无装扮时仍写缓存\n\n- 修复 头图对齐 PiliPlus，收藏集装扮优先\n\n- 优化 减少底栏动画重组并复用柔光玻璃配方",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.18",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.18/bdFun-vpreview-7.18.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.17",
+      "name": "preview-7.17",
+      "code": 717,
+      "notes": "- 重构 移除唱片模式，稍后再看卡片支持缓存并移除",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.17",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.17/bdFun-vpreview-7.17.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.16",
+      "name": "preview-7.16",
+      "code": 716,
+      "notes": "- PlaybackSource 增加 durationMs，起播前用 PlayInfo 时长对续播位置做上界 clamp，越界或落入结尾保护区时归零\n\n- 非网络错误且带续播位置时自动回退从头重建一次源，跳过同 mediaKey 位置继承，每个源仅兜底一次\n\n- 定时保存、切分P、退出三个保存点统一校验 durationMs>0 且无 error，避免写入坏位置\n\n- 补 3 个单测覆盖越界归零、结尾保护区、时长未知保留",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.16",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.16/bdFun-vpreview-7.16.apk",
+      "prerelease": true
+    },
+    {
+      "tag": "vpreview-7.15",
+      "name": "preview-7.15",
+      "code": 715,
+      "notes": "- 缓存页批量条禁用 backdrop 采样，修复 RenderNode 递归导致长按闪退\n\n- 收藏/历史/稍后再看卡片增加取消收藏按钮与长按进入批量管理\n\n- 视频网格卡片透传取消收藏回调，媒体库运行时复用删除逻辑\n\n- 长按倍速默认改为 2x，同步设置索引与测试断言",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.15",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.15/bdFun-vpreview-7.15.apk",
+      "prerelease": true
+    }
+  ]
+}

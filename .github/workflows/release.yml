@@ -17,12 +17,13 @@ on:
         type: boolean
   push:
     branches: [main]
-    # 仅文档/工作流/工具改动不产生新版本，避免元数据提交刷 tag。
+    # 仅文档/工作流/工具/清单改动不产生新版本，避免元数据提交刷 tag。
     paths-ignore:
       - '.github/**'
       - 'docs/**'
       - 'tools/**'
       - '*.md'
+      - 'updates.json'
 
 permissions:
   contents: read
@@ -166,6 +167,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: 检出项目代码
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
       - name: 下载发布附件
         uses: actions/download-artifact@v8
         with:
@@ -193,3 +200,16 @@ jobs:
           gh release create "$RELEASE_TAG" release/*.apk release/SHA256SUMS.txt \
             --target "$RELEASE_SHA" --notes-file release/release-notes.md \
             --title "bdFun $RELEASE_TAG" "${args[@]}"
+      - name: 写入静态更新清单
+        env:
+          RELEASE_TAG: v${{ needs.build.outputs.version }}
+        run: |
+          python3 tools/update-manifest.py --release "$RELEASE_TAG" --notes release/release-notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore(release): 更新更新清单 $RELEASE_TAG [skip ci]"
+          # 发布期间 main 可能有新提交，先 rebase 避免非快进推送。
+          git pull --rebase origin main
+          git push origin HEAD:main

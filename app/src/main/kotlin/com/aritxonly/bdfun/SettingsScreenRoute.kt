@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.aritxonly.bdfun.core.domain.update.AppVersion
 import com.aritxonly.bdfun.feature.update.application.UpdateStateHolder
-import com.aritxonly.bdfun.infra.bili.update.GithubUpdateRepository
+import com.aritxonly.bdfun.infra.bili.update.ManifestUpdateRepository
 import kotlinx.coroutines.launch
 import com.aritxonly.bdfun.ui.SettingsDependencies
 import com.aritxonly.bdfun.ui.SettingsDestination
@@ -27,7 +27,7 @@ internal fun SettingsScreenRoute(activity: ComponentActivity) {
     val dependencies = remember { SettingsDependencies(AppGraph::settingsCdnStateHolder, AppGraph.mineLayout, AppGraph.recommendationOptimizer) }
     // 关于页主动检查复用更新页的同一个 holder：并发保护、版本过滤与错误文案都在那里。
     val updateHolder = remember {
-        UpdateStateHolder(GithubUpdateRepository(),
+        UpdateStateHolder(ManifestUpdateRepository(),
             AppVersion(BuildConfig.VERSION_NAME.removeSuffix("-debug"), BuildConfig.VERSION_CODE))
     }
     val updateScope = rememberCoroutineScope()
