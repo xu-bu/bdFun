@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.25",
+      "name": "preview-7.25",
+      "code": 725,
+      "notes": "- 重构 收藏页五个二级 tab 独立加载状态，进入即并行加载\n- 修复 改用仓库静态清单检查更新，绕开 GitHub API 限流",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.25",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.25/bdFun-vpreview-7.25.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.24",
       "name": "preview-7.24",
       "code": 724,
