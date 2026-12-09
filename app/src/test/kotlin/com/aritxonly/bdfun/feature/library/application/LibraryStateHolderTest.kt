@@ -36,14 +36,19 @@ class LibraryStateHolderTest {
             return Outcome.Success(videos to (page == 1))
         }
         override suspend fun defaultFolderId() = Outcome.Success(defaultId)
-        override suspend fun createdFolders(page: Int) = Outcome.Success(created to false)
+        var createdCalls = 0
+        var bangumiFails = false
+        override suspend fun createdFolders(page: Int): Outcome<Pair<List<FavoriteFolder>, Boolean>> {
+            createdCalls++; return Outcome.Success(created to false)
+        }
         override suspend fun collectedFolders(page: Int) = Outcome.Success(collected to false)
         override suspend fun seasonVideos(seasonId: Long, page: Int): Outcome<Pair<List<VideoItem>, Boolean>> {
             seasonRequests += page
             val pages = seasonPages ?: return Outcome.Success(season to false)
             return Outcome.Success(pages[page].orEmpty() to (page < pages.keys.max()))
         }
-        override suspend fun bangumi(page: Int, type: Int) = Outcome.Success(bangumiCards to false)
+        override suspend fun bangumi(page: Int, type: Int): Outcome<Pair<List<BangumiCard>, Boolean>> =
+            if (bangumiFails) Outcome.Failure(AppError.Network("追番挂了")) else Outcome.Success(bangumiCards to false)
         override suspend fun history(max: Long, viewAt: Long, business: String): Outcome<HistoryPage> {
             requestedCursor = Triple(max, viewAt, business); return Outcome.Success(history)
         }
@@ -140,7 +145,7 @@ class LibraryStateHolderTest {
         source.videos = listOf(video(1)); gate.complete(Unit); old.join()
         assertEquals(1, holder.state.value.favorites.index)
         assertEquals(listOf("BV2"), holder.state.value.favorites.videos.map { it.bvid })
-        assertFalse(holder.state.value.loading[0] == true)
+        assertFalse(holder.state.value.loadingOf(0))
     }
 
     @Test fun cancellationDoesNotLeavePaginationLocked() = runBlocking {
@@ -151,6 +156,68 @@ class LibraryStateHolderTest {
         job.cancelAndJoin()
         assertFalse(holder.state.value.favorites.loadingMore)
         assertTrue(holder.state.value.favorites.hasMore)
+    }
+
+    @Test fun enteringLoadsAllTabsInParallelWithOwnLoadingFlags() = runBlocking {
+        // 默认夹视频还没回来时，其它 tab 已各自加载完；切到「自建」不显示默认夹的加载中。
+        val source = Fake(); source.videos = listOf(video(1))
+        source.created = listOf(FavoriteFolder(10, "自建", 3, ""))
+        source.collected = listOf(FavoriteFolder(20, "合集", 38, "", type = 21))
+        source.bangumiCards = listOf(BangumiCard(99, "番剧", ""))
+        val gate = CompletableDeferred<Unit>()
+        source.loadingVideo = { gate.await() }
+        val holder = LibraryStateHolder(source)
+        val entry = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadAllFavorites() }
+        yield()
+        val fav = holder.state.value.favorites
+        assertTrue(fav.status(0).loading)
+        assertEquals(listOf(10L), fav.created.folders.map { it.id })
+        assertEquals(listOf(20L), fav.collected.folders.map { it.id })
+        assertEquals(99L, fav.bangumi[1]!!.items.single().seasonId)
+        assertEquals(99L, fav.bangumi[2]!!.items.single().seasonId)
+        holder.selectSubTab(1); holder.loadSubTab()
+        assertFalse(holder.state.value.loadingOf(0))
+        assertEquals(1, source.createdCalls) // 已加载好的 tab 切过去不重复请求
+        gate.complete(Unit); entry.join()
+        assertEquals(listOf("BV1"), holder.state.value.favorites.videos.map { it.bvid })
+        assertFalse(holder.state.value.favorites.status(0).loading)
+    }
+
+    @Test fun failingTabOnlyAffectsItselfAndRetriesWhenSelected() = runBlocking {
+        val source = Fake(); source.videos = listOf(video(1)); source.bangumiFails = true
+        val holder = LibraryStateHolder(source); holder.loadAllFavorites()
+        assertEquals("追番挂了", holder.state.value.favorites.status(3).error)
+        assertNull(holder.state.value.errorOf(0))
+        assertEquals(listOf("BV1"), holder.state.value.favorites.videos.map { it.bvid })
+        source.bangumiFails = false; source.bangumiCards = listOf(BangumiCard(99, "番剧", ""))
+        holder.selectSubTab(3); holder.loadSubTab()
+        assertNull(holder.state.value.errorOf(0))
+        assertEquals(99L, holder.state.value.favorites.bangumi[1]!!.items.single().seasonId)
+    }
+
+    @Test fun lateResultOfFirstOpenedFolderCannotFillSecond() = runBlocking {
+        val source = Fake(); source.videos = listOf(video(1))
+        val gate = CompletableDeferred<Unit>()
+        source.loadingVideo = { if (it == 8L) gate.await() }
+        val holder = LibraryStateHolder(source)
+        holder.openFolder(FavoriteFolder(8, "A", 1, ""))
+        val first = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadOpened() }
+        holder.closeOpened(); holder.openFolder(FavoriteFolder(9, "B", 1, ""))
+        source.videos = listOf(video(2)); holder.loadOpened()
+        source.videos = listOf(video(1)); gate.complete(Unit); first.join()
+        assertEquals(listOf("BV2"), holder.state.value.favorites.opened!!.videos.map { it.bvid })
+        assertFalse(holder.state.value.loadingOf(0))
+    }
+
+    @Test fun openingFolderLoadsEvenWhileAnotherTabIsLoading() = runBlocking {
+        val source = Fake(); source.videos = listOf(video(1))
+        val gate = CompletableDeferred<Unit>()
+        source.loadingVideo = { if (it == 1L) gate.await() }
+        val holder = LibraryStateHolder(source)
+        val first = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadFavorites() }
+        holder.openFolder(FavoriteFolder(9, "打开的夹", 1, "")); holder.loadOpened()
+        assertEquals(listOf("BV1"), holder.state.value.favorites.opened!!.videos.map { it.bvid })
+        gate.complete(Unit); first.join()
     }
 
     @Test fun defaultFolderIsSelectedByServerId() = runBlocking {

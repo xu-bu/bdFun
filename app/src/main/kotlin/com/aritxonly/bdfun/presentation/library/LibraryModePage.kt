@@ -48,7 +48,10 @@ internal fun LibraryModePage(content: LibraryModeContent, layout: LibraryModeLay
     if (layout.isActive) TrackTeakPageScroll(gridState)
     LibraryModeEffects(gridState, layout, actions)
     LibraryOpenedJumpEffect(gridState, content, layout, actions)
-    Box(modifier = Modifier.fillMaxSize()) {
+    // 列表区左右滑切换收藏二级 tab；进入某个收藏夹/合集或批量管理时不启用。
+    val subTabSwipe = layout.mode == 0 && content.opened == null && !content.batchMode
+    Box(modifier = Modifier.fillMaxSize()
+        .librarySubTabSwipe(subTabSwipe, content.subTab, FAVORITE_SUB_TABS.size, actions.onSelectSubTab)) {
         LibraryGrid(content, layout, actions, gridState)
     }
 }
@@ -71,8 +74,7 @@ private fun LibraryGrid(content: LibraryModeContent, layout: LibraryModeLayout, 
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             libraryGridHeader(content, layout, actions)
-            val emptyFirstLoad = content.loading && content.folderVideos.isEmpty() &&
-                content.historyEntries.isEmpty() && content.watchLaterEntries.isEmpty()
+            val emptyFirstLoad = content.loading && content.shownCount(layout.mode) == 0
             if (emptyFirstLoad) {
                 items(count = 6, key = { "library-skeleton-$it" }) {
                     com.aritxonly.teak.common.skeleton.TeakSkeletonVideoCard(
@@ -208,11 +210,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridFoot
                 item(key = "load-more", span = { GridItemSpan(maxLineSpan) }) {
                     // 滑到底时这个哨兵会被组合，随即请求下一页；用列表长度做 key，
                     // 新数据到达后如果还没到底，会再次触发。
-                    val dataSize = if (mode == 0) folderVideos.size else if (mode == 1) {
-                        historyEntries.size
-                    } else {
-                        watchLaterEntries.size
-                    }
+                    val dataSize = content.shownCount(mode)
                     LaunchedEffect(actions.owner, dataSize) {
                         com.aritxonly.bdfun.data.LogCollector.record(
                             "HISTORY",

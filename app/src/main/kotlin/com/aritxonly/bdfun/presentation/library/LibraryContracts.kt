@@ -42,6 +42,14 @@ internal data class LibraryModeContent(
     val subReady get() = sub.ready
     val opened get() = sub.opened
     val folderSelected get() = sub.folderSelected
+    /** 当前页面实际显示的条数：收藏页按二级 tab 取各自列表，骨架屏与「加载更多」哨兵都看它。 */
+    fun shownCount(mode: Int) = when {
+        mode == 1 -> historyEntries.size
+        mode != 0 -> watchLaterEntries.size
+        opened == null && subTab in 1..2 -> subFolders.size
+        opened == null && subTab in 3..4 -> subBangumi.size
+        else -> folderVideos.size
+    }
 }
 internal data class LibraryModeLayout(
     val mode: Int, val title: String, val showModeTabs: Boolean, val isActive: Boolean,

@@ -16,16 +16,20 @@ internal class OpenedFolderPaging(private val repository: LibraryRepository, pri
         val current: LibraryUiState
         fun update(transform: (LibraryUiState) -> LibraryUiState)
         suspend fun <T> request(action: suspend () -> Outcome<T>): Outcome<T>
-        fun loading(tab: Int, value: Boolean)
-        fun error(tab: Int, value: String?)
+        /** 打开的收藏夹自己的加载状态（[FAVORITE_OPENED_SLOT]），与五个二级 tab 互不影响。 */
+        fun status(transform: (FavoriteSlotStatus) -> FavoriteSlotStatus)
     }
+
+    // 每次打开 / 加载都取一个新版本号：先打开 A 再换成 B 时，A 迟到的结果不会因版本号恰好相同写进 B。
+    private var lastRevision = 0
+    private fun nextRevision() = ++lastRevision
 
     fun open(folder: FavoriteFolder, startPage: Int = 1, jumpTo: String? = null) {
         if (!host.isActive) return
         val start = startPage.coerceAtLeast(1)
         host.update { it.copy(favorites = it.favorites.copy(sub = it.favorites.sub.copy(
-            opened = OpenedFolderState(folder, page = start, firstPage = start, jumpTo = jumpTo),
-            revision = it.favorites.subRevision + 1))) }
+            opened = OpenedFolderState(folder, page = start, firstPage = start, jumpTo = jumpTo, revision = nextRevision())))) }
+        host.status { FavoriteSlotStatus() }
     }
 
     fun close() = host.update { if (!host.isActive) it else it.copy(favorites = it.favorites.copy(
@@ -39,9 +43,9 @@ internal class OpenedFolderPaging(private val repository: LibraryRepository, pri
 
     suspend fun load() {
         val opened = host.current.favorites.opened ?: return
-        if (opened.ready || busy()) return
-        host.loading(0, true); host.error(0, null)
-        val revision = opened.revision + 1
+        if (opened.ready || host.current.busy) return
+        host.status { FavoriteSlotStatus(loading = true) }
+        val revision = nextRevision()
         updateOpened(opened.revision) { it.copy(revision = revision) }
         try {
             var start = opened.firstPage
@@ -57,43 +61,47 @@ internal class OpenedFolderPaging(private val repository: LibraryRepository, pri
                     videos = result.value.first, page = start, firstPage = start, hasMore = result.value.second,
                     ready = true, jumpTo = if (start == opened.firstPage) it.jumpTo else null) }
                 is Outcome.Failure -> {
-                    if (revisionMatches(revision)) host.error(0, result.error.messageOr("收藏夹加载失败"))
+                    if (revisionMatches(revision)) host.status { it.copy(error = result.error.messageOr("收藏夹加载失败")) }
                     updateOpened(revision) { it.copy(ready = true, jumpTo = null) }
                 }
             }
-        } finally { if (revisionMatches(revision)) host.loading(0, false) }
+        } finally { if (revisionMatches(revision)) host.status { it.copy(loading = false) } }
     }
 
     suspend fun loadMore() {
         val opened = host.current.favorites.opened ?: return
         if (!host.isActive || !opened.ready || !opened.hasMore || busy()) return
-        host.loading(0, true)
+        host.status { it.copy(loading = true) }
         try {
             when (val result = page(opened.folder, opened.page + 1)) {
                 is Outcome.Success -> updateOpened(opened.revision) { it.copy(
                     videos = (it.videos + result.value.first).distinctBy { video -> video.bvid },
                     page = opened.page + 1, hasMore = result.value.second) }
-                is Outcome.Failure -> host.error(0, result.error.messageOr("加载更多失败"))
+                is Outcome.Failure -> fail(opened.revision, "加载更多失败", result)
             }
-        } finally { host.loading(0, false) }
+        } finally { done(opened.revision) }
     }
 
     /** 向上补一页；定位完成前不补，避免列表还没滚到目标就被插入的内容顶开。 */
     suspend fun loadPrevious() {
         val opened = host.current.favorites.opened ?: return
         if (!host.isActive || !opened.ready || !opened.hasPrevious || opened.jumpTo != null || busy()) return
-        host.loading(0, true)
+        host.status { it.copy(loading = true) }
         try {
             when (val result = page(opened.folder, opened.firstPage - 1)) {
                 is Outcome.Success -> updateOpened(opened.revision) { it.copy(
                     videos = (result.value.first + it.videos).distinctBy { video -> video.bvid },
                     firstPage = opened.firstPage - 1) }
-                is Outcome.Failure -> host.error(0, result.error.messageOr("加载更早的视频失败"))
+                is Outcome.Failure -> fail(opened.revision, "加载更早的视频失败", result)
             }
-        } finally { host.loading(0, false) }
+        } finally { done(opened.revision) }
     }
 
-    private fun busy() = host.current.loading[0] == true || host.current.busy
+    private fun busy() = host.current.favorites.status(FAVORITE_OPENED_SLOT).loading || host.current.busy
+    private fun fail(revision: Int, fallback: String, result: Outcome.Failure) {
+        if (revisionMatches(revision)) host.status { it.copy(error = result.error.messageOr(fallback)) }
+    }
+    private fun done(revision: Int) { if (revisionMatches(revision)) host.status { it.copy(loading = false) } }
 
     private suspend fun page(folder: FavoriteFolder, page: Int): Outcome<Pair<List<VideoItem>, Boolean>> = host.request {
         if (folder.type == 21) repository.seasonVideos(folder.id, page) else repository.videos(folder.id, page)

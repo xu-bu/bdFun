@@ -51,10 +51,10 @@ internal fun LibraryEffects(runtime: LibraryRuntime) {
     LaunchedEffect(runtime.data, runtime.request.loggedIn, runtime.request.fixedMode) {
         if (!runtime.request.loggedIn) return@LaunchedEffect
         when(runtime.request.fixedMode) {
-            0 -> launch { runtime.data.loadFavorites() }
+            0 -> launch { runtime.data.loadAllFavorites() }
             1 -> launch { runtime.data.loadHistory() }
             2 -> launch { runtime.loadWatchLater() }
-            else -> { launch { runtime.data.loadFavorites() }; launch { runtime.data.loadHistory() }; launch { runtime.loadWatchLater() } }
+            else -> { launch { runtime.data.loadAllFavorites() }; launch { runtime.data.loadHistory() }; launch { runtime.loadWatchLater() } }
         }
     }
     // 订阅合集已加载的单集登记到观看记录：在这里看过的集，会推进该合集「看过的最远一集」。

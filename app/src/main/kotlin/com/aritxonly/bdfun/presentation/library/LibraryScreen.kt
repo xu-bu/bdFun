@@ -78,8 +78,8 @@ internal fun libraryModeContent(
         else interaction.visibleVideos(data.favorites.videos)
     },
     interaction.visibleEntries(data.history.entries),
-    interaction.visibleEntries(data.watchLater).take(ui.watchLaterVisibleCount), data.loading[mode] == true,
-    data.errors[mode], ui.batchMode, ui.selected,
+    interaction.visibleEntries(data.watchLater).take(ui.watchLaterVisibleCount), data.loadingOf(mode),
+    data.errorOf(mode), ui.batchMode, ui.selected,
     when(mode) {
         0 -> when {
             data.favorites.opened != null -> data.favorites.opened!!.hasMore
@@ -121,7 +121,7 @@ internal fun LibrarySearchOverlay(runtime: LibraryRuntime, data: LibraryUiState,
         else -> interaction.visibleEntries(data.watchLater).take(ui.watchLaterVisibleCount).map { it.toVideoItem() }
     }
     LibrarySearchPage(
-        LibrarySearchContent(runtime.request.title, ui.searchHistory, results, data.loading[runtime.currentMode] == true, data.errors[runtime.currentMode]),
+        LibrarySearchContent(runtime.request.title, ui.searchHistory, results, data.loadingOf(runtime.currentMode), data.errorOf(runtime.currentMode)),
         LibrarySearchActions(interaction::clearSearchHistory, interaction::submitQuery, interaction::closeSearch, runtime.navigation.onOpenVideo),
     )
 }

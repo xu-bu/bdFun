@@ -82,7 +82,7 @@ class LibraryLifetimeTest {
         val fake=Fake(); val h=LibraryStateHolder(fake)
         fake.hook={ if(it=="folders")try { awaitCancellation() } catch(_:CancellationException) {} }
         val job=launch(start=CoroutineStart.UNDISPATCHED) { h.loadFavorites() }; job.cancelAndJoin()
-        assertEquals(listOf("folders"),fake.calls); assertFalse(h.state.value.loading[0]==true)
+        assertEquals(listOf("folders"),fake.calls); assertFalse(h.state.value.loadingOf(0))
         fake.hook={}; h.loadFavorites(); assertTrue(h.state.value.favorites.ready)
     }
 
