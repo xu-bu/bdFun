@@ -161,31 +161,52 @@ class VideoActivity : ComponentActivity() {
         stopOrientationTracking()
     }
 
+    private fun openedFromVideoPage() = intent?.getBooleanExtra("fromVideoPage", false) == true
+
     /** 退出视频：若设置允许继续播放，先进入系统画中画；否则正常关闭。 */
     private fun exitVideoPage() {
-        val s = AppGraph.settings
-        if (s.stopOnVideoPageExit) {
+        // 从相关推荐进来的页面，返回的是上一个视频页，上一页会自己续播。这一页再进小窗就是
+        // 两个视频同时播放（上一页恢复与小窗并存时会直接崩回主页），所以只停掉这一页并关闭。
+        if (AppGraph.settings.stopOnVideoPageExit || openedFromVideoPage()) {
             com.aritxonly.bdfun.ui.BackgroundPlayback.cancelHandOff()
             VideoPageBus.pauseFor(this)
             finish()
             return
         }
+        if (!enterPictureInPictureIfPlaying()) finish()
+    }
+
+    /** 正在播放（未暂停、未缓冲、未播完）且允许继续播放时进入画中画；返回是否成功。 */
+    private fun enterPictureInPictureIfPlaying(): Boolean {
+        val s = AppGraph.settings
         // 用户主动暂停后退出不进画中画；playWhenReady=false 表示暂停（缓冲中仍为 true）。
         // 例外：播放源还没准备好时播放器空闲、playWhenReady 仍是默认 false，按自动播放设置判断。
         val snapshot = com.aritxonly.bdfun.ui.BackgroundPlayback.playbackSnapshot
         val stillLoading = snapshot.phase == PlaybackPhase.Idle && !snapshot.ready && snapshot.error == null
-        if (com.aritxonly.bdfun.core.domain.shouldEnterPipOnExit(
+        if (!com.aritxonly.bdfun.core.domain.shouldEnterPipOnExit(
                 s.continuePlaybackAfterVideo, snapshot.playWhenReady,
                 stillLoading, s.autoPlay,
                 buffering = snapshot.phase == PlaybackPhase.Buffering,
-                ended = snapshot.phase == PlaybackPhase.Ended || snapshot.ended)) {
-            val ok = runCatching {
-                enterPictureInPictureMode(com.aritxonly.bdfun.ui.videoPictureInPictureParams(
-                    this, currentlyPlaying(), com.aritxonly.bdfun.ui.pipSourceRect(this)))
-            }.getOrDefault(false)
-            if (ok) return
-        }
-        finish()
+                ended = snapshot.phase == PlaybackPhase.Ended || snapshot.ended)) return false
+        return runCatching {
+            enterPictureInPictureMode(com.aritxonly.bdfun.ui.videoPictureInPictureParams(
+                this, currentlyPlaying(), com.aritxonly.bdfun.ui.pipSourceRect(this)))
+        }.getOrDefault(false)
+    }
+
+    private val spaceHandOff = VideoPipSpaceHandOff(this)
+
+    /**
+     * 看视频时点进 UP 主空间：视频进小窗继续播，空间页开在下面的主界面任务里。
+     * 进不了小窗（暂停、缓冲、关了继续播放、下面没有别的页面、从相关推荐进来）时返回 false，
+     * 由调用方按原来的方式暂停后跳转。
+     */
+    fun openSpaceKeepingVideo(mid: Long): Boolean {
+        if (mid <= 0 || isTaskRoot || openedFromVideoPage() || AppGraph.settings.stopOnVideoPageExit) return false
+        spaceHandOff.arm(mid, taskId)
+        if (enterPictureInPictureIfPlaying()) return true
+        spaceHandOff.cancel()
+        return false
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
@@ -195,8 +216,10 @@ class VideoActivity : ComponentActivity() {
         if (isInPictureInPictureMode) {
             pages.enter(this) { closePictureInPicturePage(removeTask = false) }
             followPictureInPicturePlayState()
+            spaceHandOff.launchPending()
             return
         }
+        spaceHandOff.cancel()
         pipPlayStateJob?.cancel(); pipPlayStateJob = null
         pages.exit(this)
         // 离开画中画时页面已 stop：用户点了小窗的关闭（展开回全屏时页面仍是 STARTED）。
