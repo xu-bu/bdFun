@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.26",
+      "name": "preview-7.26",
+      "code": 726,
+      "notes": "- 修复 点作者进小窗继续播放；相关推荐返回不进小窗\n- 维护 更新清单 vpreview-7.25 [skip ci]",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.26",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.26/bdFun-vpreview-7.26.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.25",
       "name": "preview-7.25",
       "code": 725,
