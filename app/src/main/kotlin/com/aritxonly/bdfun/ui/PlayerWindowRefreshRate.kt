@@ -18,7 +18,7 @@ import kotlinx.coroutines.delay
 private const val REFRESH_POLL_MS = 300L
 
 /**
- * 播放器窗口刷新率：全屏播放 60、全屏操作 120、暂停交还系统；半屏一律不碰。
+ * 播放器窗口刷新率：全屏播放 60、全屏操作或非 1 倍速播放 120、暂停交还系统；半屏一律不碰。
  *
  * 为什么半屏不锁：详情页下半屏是评论列表，整页压到 60 会让滚动明显变钝；
  * 弹幕自己有 60 帧限帧，不依赖窗口帧率。全屏只有画面和控制条，锁 60 既够看又省电，
@@ -46,9 +46,8 @@ internal fun BindPlayerWindowRefreshRate(
             }
             val lingering = SystemClock.uptimeMillis() - lastInteractionAt < INTERACTION_LINGER_MS
             val interacting = lingering || playerControlsOpen(ui)
-            controller.apply(
-                playerWindowRefreshRateHz(playback.state.value.playing, interacting, fullscreenNow),
-            )
+            val state = playback.state.value
+            controller.apply(playerWindowRefreshRateHz(state.playing, interacting, fullscreenNow, state.speed))
             delay(REFRESH_POLL_MS)
         }
     }

@@ -21,6 +21,17 @@ class RefreshRatePolicyTest {
         assertEquals(60f, playerWindowRefreshRateHz(playing = true, interacting = false, fullscreen = true))
     }
 
+    @Test fun fullscreenSpeedChangedPlaybackRequests120() {
+        // 倍速后每秒帧数 = 原帧率 × 倍速，60Hz 装不下或间隔不均匀。
+        assertEquals(120f, playerWindowRefreshRateHz(playing = true, interacting = false, fullscreen = true, speed = 1.5f))
+        assertEquals(120f, playerWindowRefreshRateHz(playing = true, interacting = false, fullscreen = true, speed = 2f))
+        assertEquals(120f, playerWindowRefreshRateHz(playing = true, interacting = false, fullscreen = true, speed = 0.75f))
+        assertEquals(60f, playerWindowRefreshRateHz(playing = true, interacting = false, fullscreen = true, speed = 1f))
+        // 暂停时交还系统，半屏仍不请求。
+        assertEquals(0f, playerWindowRefreshRateHz(playing = false, interacting = false, fullscreen = true, speed = 2f))
+        assertEquals(0f, playerWindowRefreshRateHz(playing = true, interacting = false, fullscreen = false, speed = 2f))
+    }
+
     @Test fun fullscreenInteractionBoostsTo120EvenWhenPaused() {
         assertEquals(120f, playerWindowRefreshRateHz(playing = false, interacting = true, fullscreen = true))
         assertEquals(120f, playerWindowRefreshRateHz(playing = true, interacting = true, fullscreen = true))
