@@ -26,9 +26,13 @@ fun shouldEnterPipOnExit(
     (playWhenReady || (stillLoading && autoPlay))
 
 /**
- * 视频页不可见（锁屏、回桌面）时是否只加载音频：继续在后台播放才有意义；
- * 用户已手动开了「听视频」时视频轨本来就关着，不由这里接管，回到前台也不要替用户打开画面。
- * 画中画小窗仍然可见、不会走到不可见状态，所以不受影响。
+ * 看不到画面时是否只加载音频（省流量）：
+ * - 页面不可见（锁屏、回桌面）：继续在后台播放才有意义；
+ * - 画中画小窗贴边收起：只露出一条边，画面看不到，但仍在播放，与后台播放设置无关。
+ * 用户已手动开了「听视频」时视频轨本来就关着，不由这里接管，恢复时也不要替用户打开画面。
+ * 小窗正常显示时仍可见，不会走到不可见状态，所以不受影响。
  */
-fun shouldUseAudioOnlyWhileHidden(backgroundPlay: Boolean, manualAudioOnly: Boolean): Boolean =
-    backgroundPlay && !manualAudioOnly
+fun shouldUseAudioOnlyWhileHidden(
+    backgroundPlay: Boolean, manualAudioOnly: Boolean,
+    pageStopped: Boolean = true, pipStashed: Boolean = false,
+): Boolean = !manualAudioOnly && ((pageStopped && backgroundPlay) || pipStashed)

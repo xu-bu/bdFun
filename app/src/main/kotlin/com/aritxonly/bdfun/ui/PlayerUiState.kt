@@ -21,6 +21,8 @@ internal class VideoPagePresentationState(
     private val holder: VideoPageStateHolder = VideoPageStateHolder(),
 ) : PlayerPageHost, VideoDetailDanmakuHost, VideoPageOverlayHost {
     private var snapshot by mutableStateOf(holder.state.value)
+    /** 由 VideoActivity 按系统小窗 UI 状态写入；只是页面瞬时窗口状态，不进 VideoPageState。 */
+    override var pictureInPictureStashed by mutableStateOf(false)
     init { scope.launch(start = CoroutineStart.UNDISPATCHED) { holder.state.collect { snapshot = holder.state.value } } }
     private fun update(transform: (com.aritxonly.bdfun.core.application.VideoPageState) -> com.aritxonly.bdfun.core.application.VideoPageState) {
         holder.update(transform)

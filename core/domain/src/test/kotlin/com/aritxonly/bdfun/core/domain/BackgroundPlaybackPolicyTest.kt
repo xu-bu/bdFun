@@ -37,6 +37,18 @@ class BackgroundPlaybackPolicyTest {
         assertFalse(shouldUseAudioOnlyWhileHidden(backgroundPlay = true, manualAudioOnly = true))
     }
 
+    @Test fun stashedPipUsesAudioOnlyEvenWithoutBackgroundPlay() {
+        // 小窗贴边收起：页面没 stop，后台播放设置关着也照样省流量。
+        assertTrue(shouldUseAudioOnlyWhileHidden(backgroundPlay = false, manualAudioOnly = false,
+            pageStopped = false, pipStashed = true))
+        // 小窗拉出来（未收起、页面可见）恢复画面。
+        assertFalse(shouldUseAudioOnlyWhileHidden(backgroundPlay = true, manualAudioOnly = false,
+            pageStopped = false, pipStashed = false))
+        // 手动「听视频」时不接管。
+        assertFalse(shouldUseAudioOnlyWhileHidden(backgroundPlay = true, manualAudioOnly = true,
+            pageStopped = false, pipStashed = true))
+    }
+
     @Test fun bufferingOrEndedVideoDoesNotEnterPipOnExit() {
         // 缓冲和播完时 playWhenReady 仍为 true，但小窗没有可续播的画面。
         assertFalse(shouldEnterPipOnExit(true, true, buffering = true))

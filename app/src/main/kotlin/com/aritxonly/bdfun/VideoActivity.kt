@@ -220,6 +220,7 @@ class VideoActivity : ComponentActivity() {
             return
         }
         spaceHandOff.cancel()
+        pageState.pictureInPictureStashed = false
         pipPlayStateJob?.cancel(); pipPlayStateJob = null
         pages.exit(this)
         // 离开画中画时页面已 stop：用户点了小窗的关闭（展开回全屏时页面仍是 STARTED）。
@@ -227,6 +228,12 @@ class VideoActivity : ComponentActivity() {
         if (lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED) {
             closePictureInPicturePage(removeTask = true)
         }
+    }
+
+    /** 小窗贴边收起时只露出一条边、看不到画面：播放器只播音频省流量，拉出来再恢复画面。 */
+    override fun onPictureInPictureUiStateChanged(pipState: android.app.PictureInPictureUiState) {
+        super.onPictureInPictureUiStateChanged(pipState)
+        pageState.pictureInPictureStashed = pipMode && pipState.isStashed
     }
 
     private var pipPlayStateJob: kotlinx.coroutines.Job? = null
