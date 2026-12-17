@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.27",
+      "name": "preview-7.27",
+      "code": 727,
+      "notes": "- 画中画小窗贴边收起时只播放音频，节省流量\n- 全屏倍速播放时请求 120Hz，减轻倍速卡顿\n- 竖屏视频新增竖屏全屏按钮，阔折叠/平板竖握全屏不再强制横屏",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.27",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.27/bdFun-vpreview-7.27.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.26",
       "name": "preview-7.26",
       "code": 726,
