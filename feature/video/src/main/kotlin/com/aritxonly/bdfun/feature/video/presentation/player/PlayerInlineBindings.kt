@@ -54,6 +54,7 @@ internal fun PlayerInlineControls(
                     scrubbing = controlsVisible && fsScrubbing,
                     seekLook = if (controlsVisible) fsSeekLook else 0f,
                     immersiveStatusBar = immersiveStatusBar,
+                    portraitVideo = presentation.portraitVideo,
                 ),
                 actions = inlineChromeActions(playback, observed, actions, fsActions, ui),
                 appearance = ports.inlineAppearance(),
@@ -142,9 +143,9 @@ private fun inlineChromeActions(
             fsSeekLook = 0f
         },
         onScrubLook = { fsSeekLook = it },
-        onFullscreen = {
+        onFullscreen = { portrait ->
             touch()
-            onToggleFullscreen()
+            if (portrait) actions.navigation.onPortraitFullscreen() else onToggleFullscreen()
         },
         onListen = {
             touch()

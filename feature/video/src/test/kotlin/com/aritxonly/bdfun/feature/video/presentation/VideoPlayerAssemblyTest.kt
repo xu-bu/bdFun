@@ -31,5 +31,14 @@ class VideoPlayerAssemblyTest {
         assertEquals(88L, output.presentation.fullscreenInfo.likeCount)
         assertEquals(123L, output.presentation.fullscreenInfo.onlineCount)
         assertTrue(output.presentation.pictureInPicture)
+        assertFalse(output.presentation.portraitVideo)
+    }
+    @Test fun portraitQualityOffersPortraitFullscreenOnlyWhileFullscreen() {
+        val tall = Quality(64, "720P", 720, 1280, "30", "avc", "url")
+        val inline = assembleVideoPlayer(content().copy(quality = tall), VideoPlayerFlags(false, false, false, portraitFullscreen = true))
+        assertTrue(inline.presentation.portraitVideo)
+        assertFalse(inline.presentation.portraitFullscreen)
+        val full = assembleVideoPlayer(content().copy(quality = tall), VideoPlayerFlags(true, false, false, portraitFullscreen = true))
+        assertTrue(full.presentation.portraitFullscreen)
     }
 }

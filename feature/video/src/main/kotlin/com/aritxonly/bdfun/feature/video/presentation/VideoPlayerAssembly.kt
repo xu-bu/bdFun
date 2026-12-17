@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.core.domain.isPortraitVideo
 import com.aritxonly.bdfun.core.domain.videoPlaybackPages
 import com.aritxonly.bdfun.ui.FullscreenVideoInfo
 import com.aritxonly.bdfun.ui.FullscreenMediaInfo
@@ -12,7 +13,10 @@ data class VideoPlayerContent(
     val danmaku: List<DanmakuItem>, val selection: VideoPlaybackSelection,
     val interaction: VideoInteractionState, val metadata: VideoMetadataState, val loggedIn: Boolean,
 )
-data class VideoPlayerFlags(val fullscreen: Boolean, val immersiveStatusBar: Boolean, val pictureInPicture: Boolean)
+data class VideoPlayerFlags(
+    val fullscreen: Boolean, val immersiveStatusBar: Boolean, val pictureInPicture: Boolean,
+    val portraitFullscreen: Boolean = false,
+)
 data class VideoPlayerAssembly(val media: VideoMediaInput, val presentation: VideoPlayerPresentation)
 
 /** 将应用状态投影为现有播放器入参，不改变封面/标题回退与自动清晰度文案。 */
@@ -25,6 +29,8 @@ fun assembleVideoPlayer(content: VideoPlayerContent, flags: VideoPlayerFlags): V
         fullscreenInfo = fullscreenPlayerInfo(content), fullscreen = flags.fullscreen,
         resumePositionMs = content.selection.resumePositionMs, immersiveStatusBar = flags.immersiveStatusBar,
         pictureInPicture = flags.pictureInPicture,
+        portraitFullscreen = flags.fullscreen && flags.portraitFullscreen,
+        portraitVideo = content.quality?.let { isPortraitVideo(it.width, it.height) } == true,
     ))
 }
 

@@ -24,6 +24,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
     val interactionState = content.interaction
     val metadataState = content.metadata
     val fullscreen by pageUi.fullscreen
+    val portraitFullscreen by pageUi.portraitFullscreen
     val immersiveStatusBar = presentation.immersiveStatusBar
     val pictureInPicture = presentation.pictureInPicture
     VideoDetailPlayerViewport(presentation, inlineLayout, viewport, pageUi,
@@ -33,7 +34,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
         val playerAssembly = assembleVideoPlayer(
             VideoPlayerContent(video, detail, playInfo, activeQuality, danmaku, selectionState,
                 interactionState, metadataState, content.loggedIn),
-            VideoPlayerFlags(fullscreen, immersiveStatusBar, pictureInPicture),
+            VideoPlayerFlags(fullscreen, immersiveStatusBar, pictureInPicture, portraitFullscreen),
         )
         VideoPlayer(
             media = playerAssembly.media,

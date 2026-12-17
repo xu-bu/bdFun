@@ -11,7 +11,9 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 
 @Composable
-fun BindPlayerOrientation(fullscreen: Boolean, ui: VideoPlayerUiStateHolder, page: PlayerPageHost) {
+fun BindPlayerOrientation(
+    fullscreen: Boolean, ui: VideoPlayerUiStateHolder, page: PlayerPageHost, portraitFullscreen: Boolean = false,
+) {
     val activity = LocalContext.current as? Activity
     var fsLockHint by ui.fsLockHint
     val fsLocked by ui.fsLocked
@@ -21,12 +23,13 @@ fun BindPlayerOrientation(fullscreen: Boolean, ui: VideoPlayerUiStateHolder, pag
             fsLockHint = false
         }
     }
-    LaunchedEffect(fsLocked, fullscreen) {
-        page.orientationLocked = fsLocked && fullscreen
+    LaunchedEffect(fsLocked, fullscreen, portraitFullscreen) {
+        // 竖屏全屏也算「锁定方向」：Activity 的传感器监听看到它就不会把画面扳成横屏。
+        page.orientationLocked = (fsLocked || portraitFullscreen) && fullscreen
         if (fsLocked && fullscreen) {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
         } else if (fullscreen) {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity?.requestedOrientation = fullscreenOrientation(portraitFullscreen)
         }
     }
     DisposableEffect(Unit) {

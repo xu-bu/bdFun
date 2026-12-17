@@ -10,6 +10,7 @@ import kotlin.math.roundToInt
 @Composable
 fun BindVideoFullscreenState(ui: VideoDetailUiStateHolder, publish: (Boolean) -> Unit, autoRotate: Boolean) {
     var fullscreen by ui.fullscreen
+    var portraitFullscreen by ui.portraitFullscreen
     var coinSheet by ui.coinSheet
     var favSheet by ui.favSheet
     // 独占全屏状态共享给 Activity；横屏分栏保留 tab / 回复栏。
@@ -19,6 +20,8 @@ fun BindVideoFullscreenState(ui: VideoDetailUiStateHolder, publish: (Boolean) ->
         if (fullscreen) {
             coinSheet = false
             favSheet = false
+        } else {
+            portraitFullscreen = false
         }
     }
     // 横屏页面布局和播放器独占全屏分别管理。
@@ -28,7 +31,7 @@ fun BindVideoFullscreenState(ui: VideoDetailUiStateHolder, publish: (Boolean) ->
     val smallestWidthDp = configuration.smallestScreenWidthDp
     LaunchedEffect(landscape, smallestWidthDp) {
         com.aritxonly.bdfun.core.domain.fullscreenAfterVideoRotation(
-            landscape, smallestWidthDp, autoRotate,
+            landscape, smallestWidthDp, autoRotate, portraitFullscreen,
         )?.let { fullscreen = it }
     }
 }

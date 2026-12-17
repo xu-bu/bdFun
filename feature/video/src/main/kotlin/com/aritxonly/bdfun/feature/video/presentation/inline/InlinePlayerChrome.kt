@@ -166,7 +166,12 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
             maxLines = 1,
         )
         Spacer(Modifier.width(7.dp))
-        CompactIconButton(onClick = actions.onFullscreen, size = 29.dp) {
+        if (state.portraitVideo) {
+            // 竖屏视频：竖着全屏，不把手机强制转成横屏（阔折叠/平板竖握时不用再转一次手机）。
+            CompactIconButton(onClick = { actions.onFullscreen(true) }, size = 29.dp) { InlinePortraitFullscreenGlyph() }
+            Spacer(Modifier.width(3.dp))
+        }
+        CompactIconButton(onClick = { actions.onFullscreen(false) }, size = 29.dp) {
             ResourceGlyph(res = appearance.fullscreenIcon, tint = Color.White, size = 17.dp)
         }
     }

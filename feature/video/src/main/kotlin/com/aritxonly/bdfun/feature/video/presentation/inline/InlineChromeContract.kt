@@ -8,6 +8,8 @@ data class InlineChromeState(
     val scrubbing: Boolean,
     val seekLook: Float,
     val immersiveStatusBar: Boolean,
+    /** 竖屏视频：在全屏按钮旁多一个「竖屏全屏」按钮。 */
+    val portraitVideo: Boolean = false,
 )
 
 data class InlineChromeActions(
@@ -19,7 +21,8 @@ data class InlineChromeActions(
     val onScrubStart: () -> Unit,
     val onScrubEnd: () -> Unit,
     val onScrubLook: (Float) -> Unit,
-    val onFullscreen: () -> Unit,
+    /** 进入全屏；portrait=true 为竖屏视频的竖屏全屏（窗口不转成横屏）。 */
+    val onFullscreen: (portrait: Boolean) -> Unit,
     val onListen: () -> Unit,
     val onCast: () -> Unit,
     val onMore: () -> Unit,

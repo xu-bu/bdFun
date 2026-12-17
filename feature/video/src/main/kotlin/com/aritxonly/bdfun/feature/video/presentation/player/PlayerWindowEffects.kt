@@ -23,15 +23,20 @@ private val forcedOrientations = setOf(
     ActivityInfo.SCREEN_ORIENTATION_LOCKED,
 )
 
+/** 全屏时写进窗口的朝向：竖屏全屏钉在竖屏，普通全屏跟传感器在两个横屏方向间切换。 */
+internal fun fullscreenOrientation(portraitFullscreen: Boolean): Int =
+    if (portraitFullscreen) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+
 @Composable
 fun BindPlayerSystemBars(
     fullscreen: Boolean,
     immersiveStatusBar: Boolean,
     ui: VideoPlayerUiStateHolder,
+    portraitFullscreen: Boolean = false,
 ) {
     val activity = LocalContext.current as? Activity
     var inlineOrientation by ui.inlineOrientation
-    DisposableEffect(fullscreen, immersiveStatusBar) {
+    DisposableEffect(fullscreen, immersiveStatusBar, portraitFullscreen) {
         val window = activity?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
         if (fullscreen) {
@@ -41,7 +46,7 @@ fun BindPlayerSystemBars(
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 hide(WindowInsetsCompat.Type.systemBars())
             }
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity?.requestedOrientation = fullscreenOrientation(portraitFullscreen)
         } else {
             if (immersiveStatusBar) {
                 // 沉浸模式：半屏也不显示状态栏时间等信息，把状态栏一起藏掉；

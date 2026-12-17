@@ -14,6 +14,7 @@ class VideoDetailPlayerActionBindings(
 ) {
     private var playing by ui.playing
     private var fullscreen by ui.fullscreen
+    private var portraitFullscreen by ui.portraitFullscreen
     fun create(): VideoPlayerActions = VideoPlayerActions(
     transport = VideoTransportActions(
         onPlayStateChanged = { playing = it },
@@ -47,6 +48,10 @@ class VideoDetailPlayerActionBindings(
             }
         },
         onHomeClick = { actions.leaveVideo() },
+        onPortraitFullscreen = {
+            portraitFullscreen = true
+            fullscreen = true
+        },
     ),
 )
 }
