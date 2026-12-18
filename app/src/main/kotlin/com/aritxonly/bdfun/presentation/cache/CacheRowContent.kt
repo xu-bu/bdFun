@@ -41,6 +41,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CacheRowContent(entry: 
                     "${entry.qualityLabel} · ${formatCacheSize(entry.totalBytes)}"
                 CacheStatus.Failed -> entry.error ?: "缓存失败"
                 CacheStatus.Downloading -> "${entry.qualityLabel} · ${(entry.progress * 100).toInt()}% · ${formatSpeed(entry.speedBps)}"
+                CacheStatus.Paused -> "已暂停 · ${entry.qualityLabel} · ${(entry.progress * 100).toInt()}%"
                 else -> "${entry.qualityLabel} · ${(entry.progress * 100).toInt()}%"
             },
             color = if (entry.status == CacheStatus.Failed) {
@@ -52,7 +53,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CacheRowContent(entry: 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (entry.status == CacheStatus.Queued || entry.status == CacheStatus.Downloading) {
+        if (entry.status == CacheStatus.Queued || entry.status == CacheStatus.Downloading || entry.status == CacheStatus.Paused) {
             Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier

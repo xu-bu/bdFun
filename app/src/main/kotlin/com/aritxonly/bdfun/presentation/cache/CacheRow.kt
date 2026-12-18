@@ -18,6 +18,7 @@ internal fun CacheRow(
     cover: String,
     onOpenDetail: () -> Unit,
     onRetry: () -> Unit,
+    onPause: () -> Unit = {},
     selection: @Composable (() -> Unit)? = null,
     actionsEnabled: Boolean = true,
 ) {
@@ -32,7 +33,7 @@ internal fun CacheRow(
         if (selection != null) {
             selection()
         } else {
-            CacheRowActions(entry.status, onOpenDetail, onRetry, enabled = actionsEnabled)
+            CacheRowActions(entry.status, onOpenDetail, onRetry, enabled = actionsEnabled, onPause = onPause)
         }
     }
 }

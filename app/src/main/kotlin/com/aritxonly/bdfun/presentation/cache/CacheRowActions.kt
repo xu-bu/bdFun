@@ -16,47 +16,42 @@ import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.core.model.cache.CacheStatus
 
 
+/**
+ * 右侧操作：下载中/排队可「暂停」，已暂停可「继续」，失败可「重试」；
+ * 「详情」只给未完成的条目——完成的点整行就能播放，不需要再单独进详情。
+ */
 @Composable
 internal fun CacheRowActions(
-    status: com.aritxonly.bdfun.core.model.cache.CacheStatus,
+    status: CacheStatus,
     onOpenDetail: () -> Unit,
     onRetry: () -> Unit,
     enabled: Boolean = true,
+    onPause: () -> Unit = {},
 ) {
     Column(horizontalAlignment = Alignment.End) {
-        if (status == com.aritxonly.bdfun.core.model.cache.CacheStatus.Failed) {
-            Text(
-                text = "重试",
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        enabled = enabled,
-                        onClick = onRetry,
-                    )
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                color = BrandPink,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Normal,
-            )
+        when (status) {
+            CacheStatus.Queued, CacheStatus.Downloading -> CacheActionText("暂停", enabled, onPause)
+            CacheStatus.Paused -> CacheActionText("继续", enabled, onRetry)
+            CacheStatus.Failed -> CacheActionText("重试", enabled, onRetry)
+            CacheStatus.Completed -> Unit
         }
-        // 详情走在线路由：只带 BV 号，让 VideoActivity 自己拉完整详情/评论；
-        // 本地起播改为点列表项，不再单独放「播放」按钮。
-        Text(
-            text = "详情",
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(
-                    interactionSource = null,
-                    indication = null,
-                    enabled = enabled,
-                    onClick = onOpenDetail,
-                )
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-            color = BrandPink,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Normal,
-        )
+        // 详情走在线路由：只带 BV 号，让 VideoActivity 自己拉完整详情/评论。
+        if (status != CacheStatus.Completed) {
+            CacheActionText("详情", enabled, onOpenDetail, fontSize = 11, vertical = 3)
+        }
     }
+}
+
+@Composable
+private fun CacheActionText(text: String, enabled: Boolean, onClick: () -> Unit, fontSize: Int = 12, vertical: Int = 4) {
+    Text(
+        text = text,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(interactionSource = null, indication = null, enabled = enabled, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = vertical.dp),
+        color = BrandPink,
+        fontSize = fontSize.sp,
+        fontWeight = FontWeight.Normal,
+    )
 }

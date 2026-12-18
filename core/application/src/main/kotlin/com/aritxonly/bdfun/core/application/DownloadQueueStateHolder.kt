@@ -110,13 +110,32 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
         }
     }
     /**
-     * 重试失败项：重新解析直链后从已有 .part 断点续传。返回 false 表示不可重试（解析器缺失/条目不存在/非失败态）。
+     * 暂停排队中/下载中的任务：用占位标记替换 token，让正在跑的任务停下、迟到回调写不回来；
+     * 与删除不同，占位标记让取消路径不清 .part，继续时（[retry]）按 Range 断点续传。
+     */
+    fun pause(id: String): Boolean {
+        if (closed) return false
+        val entry = items.firstOrNull { it.id == id } ?: return false
+        if (entry.status != CacheStatus.Queued && entry.status != CacheStatus.Downloading) return false
+        tokens[id] = pausedMarker
+        jobs.remove(id)?.cancel()
+        mutable.update { list -> list.map {
+            if (it.id == id) it.copy(transfer = it.transfer.copy(status = CacheStatus.Paused, speedBps = 0L)) else it
+        } }
+        persistNow()
+        return true
+    }
+    private val pausedMarker = Any()
+
+    /**
+     * 重试失败项 / 继续已暂停项：重新解析直链后从已有 .part 断点续传。
+     * 返回 false 表示不可重试（解析器缺失/条目不存在/不是失败或暂停）。
      * 解析在后台进行，期间条目保持 Queued 并显示"正在重试…"。
      */
     fun retry(id: String): Boolean {
         if (closed) return false
         val entry = items.firstOrNull { it.id == id } ?: return false
-        if (entry.status != CacheStatus.Failed) return false
+        if (entry.status != CacheStatus.Failed && entry.status != CacheStatus.Paused) return false
         val resolver = retryResolver ?: return false
         // 重置状态并给新 token，让旧回调/finally 不会覆盖这次重试；保留 bytes/progress 供断点续传显示。
         mutable.update { list -> list.map {
@@ -155,6 +174,7 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
 
     /**
      * 批量重试所有失败项（冷启动 WiFi 自动恢复用）。返回实际发起重试的数量。
+     * 用户手动暂停的不算失败，不会被自动继续。
      * 逐项走 [retry]，因此同样受"必须已注入解析器 / 条目处于 Failed"约束。
      */
     fun retryAllFailed(): Int {

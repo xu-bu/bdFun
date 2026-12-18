@@ -83,12 +83,14 @@ internal fun CacheEntryRow(
                         }
                     },
                     onRetry = {
+                        val resuming = entry.status == CacheStatus.Paused
                         if (queue.retry(entry.id)) {
-                            context.showToast("正在重新缓存…")
+                            context.showToast(if (resuming) "继续缓存…" else "正在重新缓存…")
                         } else {
                             context.showToast("暂时无法重试，可左滑删除后重新缓存")
                         }
                     },
+                    onPause = { queue.pause(entry.id) },
                     selection = if (manageMode) {
                         { CacheSelectCheckbox(selected) }
                     } else {

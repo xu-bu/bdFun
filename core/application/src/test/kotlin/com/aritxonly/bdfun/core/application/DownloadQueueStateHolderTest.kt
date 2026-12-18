@@ -164,6 +164,41 @@ class DownloadQueueStateHolderTest {
         queue.close()
     }
 
+    @Test fun pauseKeepsPartialAndResumeContinuesFromIt() = runBlocking {
+        val files = CacheFilesFake(); val transfer = CacheTransferFake(files).apply { gate = CompletableDeferred() }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        queue.enqueue(cacheDetail(), cacheQuality(), 7, "audio", 12)
+        val id = queue.items.single().id
+        files.sizes["$id/video.part"] = 40
+        assertTrue(queue.pause(id))
+        transfer.gate!!.complete(Unit)
+        // 暂停：状态停在 Paused、不再算活跃任务，.part 保留（删除才清）。
+        assertEquals(CacheStatus.Paused, queue.items.single().status)
+        assertFalse(queue.hasActive())
+        assertEquals(40L, files.sizes["$id/video.part"])
+        assertFalse(files.events.any { it.startsWith("partials:") })
+        assertEquals(CacheStatus.Paused, files.written.last().single().status)
+        // 自动重试只管失败项，不替用户继续。
+        queue.setRetryResolver { Outcome.Success(CacheRetryUrls("video", "audio")) }
+        assertEquals(0, queue.retryAllFailed())
+        assertEquals(CacheStatus.Paused, queue.items.single().status)
+        // 继续：从 40 字节断点续传并完成。
+        transfer.gate = null
+        assertTrue(queue.retry(id))
+        assertEquals(CacheStatus.Completed, queue.items.single().status)
+        assertTrue(transfer.resumeCalls.contains("video@40"))
+        queue.close()
+    }
+
+    @Test fun pauseIgnoresFinishedAndFailedEntries() = runBlocking {
+        val files = CacheFilesFake().apply {
+            restored = listOf(cacheEntry(CacheStatus.Completed, "done"), cacheEntry(CacheStatus.Failed, "bad"))
+        }
+        val queue = cacheQueue(files, CacheTransferFake(files)); queue.initialize()
+        assertFalse(queue.pause("done")); assertFalse(queue.pause("bad")); assertFalse(queue.pause("missing"))
+        queue.close()
+    }
+
     @Test fun retryAllFailedRetriesOnlyFailedItemsAndReportsCount() = runBlocking {
         val files = CacheFilesFake().apply {
             restored = listOf(
