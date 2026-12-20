@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 
 @Composable
 internal fun VideoMetadataInteractions(interaction: com.aritxonly.bdfun.feature.video.application.VideoInteractionState, actions: VideoMetadataActions, appearance: VideoMetadataAppearance, slots: VideoMetadataSlots) {
-    val disliked = interaction.disliked
     val coined = interaction.coined
     val coinCount = interaction.coinCount
     val favorited = interaction.favorited
@@ -30,14 +29,13 @@ internal fun VideoMetadataInteractions(interaction: com.aritxonly.bdfun.feature.
         )
         ActionStat(
             modifier = Modifier.weight(1f),
-            label = "不喜欢",
+            label = "稍后再看",
             value = 0,
-            kind = ActionKind.ThumbDown,
-            iconRes = appearance.icons.dislike,
+            kind = ActionKind.WatchLater,
+            iconRes = appearance.icons.watchLater,
             accentColor = appearance.accentColor,
             activity = slots.activity,
-            active = disliked,
-            onClick = { actions.toggleDislike() },
+            onClick = { actions.addWatchLater() },
         )
         ActionStat(
             modifier = Modifier.weight(1f),

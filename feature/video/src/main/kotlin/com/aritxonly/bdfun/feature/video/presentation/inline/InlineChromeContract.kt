@@ -8,7 +8,7 @@ data class InlineChromeState(
     val scrubbing: Boolean,
     val seekLook: Float,
     val immersiveStatusBar: Boolean,
-    /** 竖屏视频：在全屏按钮旁多一个「竖屏全屏」按钮。 */
+    /** 视频原始宽高比；竖屏全屏按钮已常驻，此字段仅供兼容投影层使用。 */
     val portraitVideo: Boolean = false,
 )
 

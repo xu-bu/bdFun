@@ -23,6 +23,7 @@ class VideoMetadataActions(
     val toggleFollow: () -> Unit, val toggleDislike: () -> Unit,
     val giveCoin: () -> Unit, val toggleFavorite: () -> Unit, val shareVideo: () -> Unit,
     val cacheVideo: () -> Unit, val onOpenSpace: () -> Unit,
+    val addWatchLater: () -> Unit,
 )
 class VideoDescriptionStateHolder {
     var expanded by mutableStateOf(false)

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.kyant.shapes.Capsule
+import com.aritxonly.bdfun.core.domain.SeekGesturePolicy
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -89,7 +90,7 @@ private fun Modifier.fullscreenSeekGestures(
                 if (!change.pressed) break
                 val dx = change.position.x - lastX
                 if (kotlin.math.abs(dx) > 0.5f) {
-                    dragLook = (dragLook + dx / (size.width * 0.08f))
+                    dragLook = (dragLook + dx / (size.width * SeekGesturePolicy.SEEK_LOOK_SPAN))
                         .coerceIn(-1f, 1f)
                     onLookChanged(dragLook)
                 }

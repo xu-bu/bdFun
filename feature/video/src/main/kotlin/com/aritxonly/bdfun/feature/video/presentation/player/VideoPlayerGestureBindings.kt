@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.application.PlaybackController
+import com.aritxonly.bdfun.core.domain.SeekGesturePolicy
 
 @Composable
 internal fun playerInteractionModifier(
@@ -136,11 +137,10 @@ private class VideoPlayerGestureBindings(
     }
 
     private val onHorizontalDrag: (Float) -> Unit = { fraction ->
-        fsSeekLook = (fraction / 0.04f).coerceIn(-1f, 1f)
+        fsSeekLook = SeekGesturePolicy.seekLook(fraction, SeekGesturePolicy.WINDOW_LOOK_SPAN)
         val duration = playback.refresh().durationMs.coerceAtLeast(0L)
         if (duration > 0) {
-            val delta = fraction * duration * 0.2f
-            seekPreviewMs = (seekBaseMs + delta.toLong())
+            seekPreviewMs = (seekBaseMs + SeekGesturePolicy.windowDragDelta(fraction, duration))
                 .coerceIn(0L, duration)
         }
     }

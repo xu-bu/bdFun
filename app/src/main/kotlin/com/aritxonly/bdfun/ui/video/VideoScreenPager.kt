@@ -17,6 +17,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
     val renderActions = VideoDetailRenderActions(
         VideoMetadataActions(actions::toggleFollow, actions::toggleDislike,
             actions::giveCoin, actions::toggleFavorite, actions::shareVideo, actions::cacheCurrentVideo,
+            addWatchLater = actions::addWatchLater,
             onOpenSpace = {
                 val mid = content.read.detail?.ownerMid ?: content.video.ownerMid
                 // 正在播放时视频进小窗继续播；进不了小窗（暂停、缓冲、关了继续播放等）才暂停后跳转。
