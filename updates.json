@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.30",
+      "name": "preview-7.30",
+      "code": 730,
+      "notes": "- 新增 微信分享链接可靠打开 bdFun\n- 维护 更新清单 vpreview-7.29 [skip ci]",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.30",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.30/bdFun-vpreview-7.30.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.29",
       "name": "preview-7.29",
       "code": 729,
