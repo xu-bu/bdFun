@@ -121,4 +121,10 @@ class IncomingVideoLinkStateHolderTest {
         assertNotNull(holder.clipboard(first)); holder.close()
         assertNotNull(IncomingVideoLinkStateHolder(fake).clipboard(first))
     }
+    @Test fun repeatedResumeCheckSkipsSameClipboardButOpensNewLink() {
+        val holder = IncomingVideoLinkStateHolder(Fake())
+        assertNotNull(holder.clipboard(first))
+        assertNull(holder.clipboard(first))
+        assertNotNull(holder.clipboard(second))
+    }
 }

@@ -77,8 +77,8 @@ object AppGraph {
     /** 进程级投屏会话，视频页与扫描页共用同一个实例。 */
     internal val castSession: com.aritxonly.bdfun.presentation.cast.CastSessionController
         get() = checkNotNull(container) { "AppGraph 尚未初始化" }.castSession
-    internal fun incomingVideoLinks() = com.aritxonly.bdfun.core.application.IncomingVideoLinkStateHolder(
-        checkNotNull(container) { "AppGraph 尚未初始化" }.videoLinkResolver)
+    internal fun incomingVideoLinks() =
+        checkNotNull(container) { "AppGraph 尚未初始化" }.incomingVideoLinks
     internal fun createQrLogin() = checkNotNull(container) { "AppGraph 尚未初始化" }.createQrLogin()
     internal val richTextDependencies get() = checkNotNull(container) { "AppGraph 尚未初始化" }.richTextDependencies
     internal val mediaControls get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mediaControls

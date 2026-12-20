@@ -40,6 +40,7 @@ internal class AppContainer(
     /** 视频页「回到首页」需要跨 Activity 通知主壳切回推荐页。 */
     val mainTabRequests = com.aritxonly.bdfun.MainTabRequestStateHolder()
     val videoLinkResolver: VideoLinkResolver = com.aritxonly.bdfun.infra.bili.BiliVideoLinkResolver()
+    val incomingVideoLinks = com.aritxonly.bdfun.core.application.IncomingVideoLinkStateHolder(videoLinkResolver)
     /** 投屏设备发现；扫描页按账号无关的进程级依赖使用。 */
     val castDeviceRepository: com.aritxonly.bdfun.core.domain.cast.CastDeviceRepository by lazy {
         com.aritxonly.bdfun.infra.cast.AndroidCastDeviceRepository(requireNotNull(context))

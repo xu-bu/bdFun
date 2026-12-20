@@ -22,6 +22,7 @@ internal fun SearchOverlay(
     onPickKeyword: (String) -> Unit,
     onOpenVideo: (VideoItem) -> Unit,
     onOpenUser: (SearchUser) -> Unit,
+    onOpenClipboardLink: () -> Unit,
     controllerFactory: () -> com.aritxonly.bdfun.feature.search.application.SearchStateHolder,
     modifier: Modifier = Modifier,
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
@@ -42,6 +43,6 @@ internal fun SearchOverlay(
 
     SearchRevealFrame(submitted, reveal, modifier) {
         SearchOverlayContent(settings, submitted, query, ui, content, onPickKeyword, onOpenVideo, onOpenUser,
-            onLoadMore = { scope.launch { controller.loadMore() } }, wideResultsBar = wideResultsBar)
+            onOpenClipboardLink, onLoadMore = { scope.launch { controller.loadMore() } }, wideResultsBar = wideResultsBar)
     }
 }

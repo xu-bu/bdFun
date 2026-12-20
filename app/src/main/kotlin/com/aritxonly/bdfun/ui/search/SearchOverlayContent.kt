@@ -10,6 +10,7 @@ internal fun SearchOverlayContent(
     settings: SettingsBindings, submitted: String?, query: String, ui: SearchPresentationStateHolder,
     content: com.aritxonly.bdfun.feature.search.application.SearchUiState,
     onPickKeyword: (String) -> Unit, onOpenVideo: (VideoItem) -> Unit, onOpenUser: (SearchUser) -> Unit,
+    onOpenClipboardLink: () -> Unit,
     onLoadMore: () -> Unit = {},
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
 ) {
@@ -31,6 +32,7 @@ internal fun SearchOverlayContent(
                 settings.clearSearchHistory()
                 ui.history = emptyList()
             },
+            onOpenClipboardLink = onOpenClipboardLink,
         )
     } else {
         SearchResults(content, ui, onOpenVideo, onOpenUser, onLoadMore, wideResultsBar)

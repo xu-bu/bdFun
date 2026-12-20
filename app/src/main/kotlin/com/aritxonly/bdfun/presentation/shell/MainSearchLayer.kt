@@ -52,6 +52,7 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
                     },
                     onOpenVideo = { navigateToVideo(context, it) },
                     onOpenUser = { navigateToSpace(context, it.mid) },
+                    onOpenClipboardLink = { openClipboardVideoLink(context) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
