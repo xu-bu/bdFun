@@ -51,7 +51,6 @@ class MainActivity : ComponentActivity() {
                 AppGraph.refreshAutomaticCdn()
             }
         }
-        if (savedInstanceState == null) checkUpdateOnStartup()
         handleIntent(intent)
         setContent {
             // 图片查看器挂在窗口最外层，才能盖住底栏、顶栏和状态栏（和 Telegram 一致）。
@@ -75,6 +74,9 @@ class MainActivity : ComponentActivity() {
         // 每次回前台都读一次剪贴板：微信里复制的链接可能在进程存活期间才出现。
         // 去重交给进程级 IncomingVideoLinkStateHolder，旋转/从视频页返回不会重复跳转。
         handleClipboard()
+        // 更新检查也放在回前台：冷启动、后台切回、从视频页返回都能覆盖。
+        // 请求节流与版本去重在 UpdatePromptPolicy 里，不会每次都弹窗。
+        checkUpdateOnStartup()
     }
 
     private fun handleIntent(intent: Intent?) {
