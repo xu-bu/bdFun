@@ -18,4 +18,26 @@ object SeekGesturePolicy {
         (fraction * durationMs * WINDOW_DRAG_SPAN).toLong()
 
     fun seekLook(fraction: Float, span: Float): Float = (fraction / span).coerceIn(-1f, 1f)
+
+    /** 按住进度条拖动的倍率：手指移过进度条宽度的 10%，进度挪 20%。 */
+    const val SCRUB_SPEED = 2f
+
+    /**
+     * 按住进度条拖动：从按下时的播放位置出发，按手指位移的 [SCRUB_SPEED] 倍挪动，
+     * 不会因为按在别处而先跳过去。
+     */
+    fun scrubRatio(startRatio: Float, dragFraction: Float): Float =
+        (startRatio + dragFraction * SCRUB_SPEED).coerceIn(0f, 1f)
+
+    /**
+     * 松手时跳到哪（null = 不跳）：
+     * - 拖动过：跳到拖到的位置；
+     * - 没拖、很快抬起（轻点）：跳到点的位置；
+     * - 没拖、按住超过长按时间：只是「抓住」了进度条，松手什么也不做。
+     */
+    fun releaseRatio(moved: Boolean, heldMs: Long, longPressMs: Long, tapRatio: Float, dragRatio: Float): Float? = when {
+        moved -> dragRatio
+        heldMs < longPressMs -> tapRatio.coerceIn(0f, 1f)
+        else -> null
+    }
 }

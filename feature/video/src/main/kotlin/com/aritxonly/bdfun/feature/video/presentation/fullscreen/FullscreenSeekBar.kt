@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,21 +53,31 @@ fun FullscreenSeekBar(
         0f
     }
     val shown = if (dragRatio >= 0f) dragRatio else ratio
+    // 手势协程长期存活，按下那一刻要读最新的播放位置，不能捕获首次组合的值。
+    val currentRatio by rememberUpdatedState(ratio)
     BoxWithConstraints(
         modifier = modifier
             .height(24.dp)
-            .fullscreenSeekGestures(durationMs, ui, onInteract, onSeek, onScrubStart, onScrubEnd, onLookChanged, onScrubPreview),
+            .fullscreenSeekGestures(durationMs, { currentRatio }, ui,
+                SeekBarCallbacks(onInteract, onSeek, onScrubStart, onScrubEnd, onLookChanged, onScrubPreview)),
         contentAlignment = Alignment.CenterStart,
     ) {
         FullscreenSeekTrack(maxWidth, shown, durationMs, bufferedMs, pressed || externalPressed, dragLook, externalLook)
     }
 }
 
+private class SeekBarCallbacks(
+    val onInteract: () -> Unit, val onSeek: (Long) -> Unit,
+    val onScrubStart: () -> Unit, val onScrubEnd: () -> Unit,
+    val onLookChanged: (Float) -> Unit, val onScrubPreview: (Long) -> Unit,
+)
+
+/**
+ * 按住进度条任意位置都先「抓住」当前进度，不跳到按下的点；左右拖动按手指位移的两倍相对移动，
+ * 松手才跳转。轻点（未拖动且很快抬起）仍跳到点的位置。规则见 [SeekGesturePolicy.releaseRatio]。
+ */
 private fun Modifier.fullscreenSeekGestures(
-    durationMs: Long, ui: FullscreenSeekBarUiStateHolder,
-    onInteract: () -> Unit, onSeek: (Long) -> Unit,
-    onScrubStart: () -> Unit, onScrubEnd: () -> Unit,
-    onLookChanged: (Float) -> Unit, onScrubPreview: (Long) -> Unit,
+    durationMs: Long, currentRatio: () -> Float, ui: FullscreenSeekBarUiStateHolder, cb: SeekBarCallbacks,
 ): Modifier {
     var pressed by ui.pressed
     var dragRatio by ui.dragRatio
@@ -74,44 +85,51 @@ private fun Modifier.fullscreenSeekGestures(
     return pointerInput(durationMs) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            val startRatio = currentRatio()
+            val tapRatio = (down.position.x / size.width).coerceIn(0f, 1f)
+            val slop = viewConfiguration.touchSlop
+            var moved = false
+            var lastX = down.position.x
             pressed = true
             dragLook = 0f
-            onScrubStart()
-            onLookChanged(0f)
-            var lastX = down.position.x
-            onInteract()
+            cb.onScrubStart()
+            cb.onLookChanged(0f)
+            cb.onInteract()
             if (durationMs > 0) {
-                dragRatio = (down.position.x / size.width).coerceIn(0f, 1f)
-                onScrubPreview((dragRatio * durationMs).toLong())
+                dragRatio = startRatio
+                cb.onScrubPreview((startRatio * durationMs).toLong())
             }
+            var releasedAt = down.uptimeMillis
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                releasedAt = change.uptimeMillis
                 if (!change.pressed) break
+                if (!moved && kotlin.math.abs(change.position.x - down.position.x) > slop) moved = true
                 val dx = change.position.x - lastX
-                if (kotlin.math.abs(dx) > 0.5f) {
+                if (moved && kotlin.math.abs(dx) > 0.5f) {
                     dragLook = (dragLook + dx / (size.width * SeekGesturePolicy.SEEK_LOOK_SPAN))
                         .coerceIn(-1f, 1f)
-                    onLookChanged(dragLook)
+                    cb.onLookChanged(dragLook)
                 }
                 lastX = change.position.x
-                if (durationMs > 0) {
-                    dragRatio = (change.position.x / size.width).coerceIn(0f, 1f)
-                    onScrubPreview((dragRatio * durationMs).toLong())
+                if (moved && durationMs > 0) {
+                    dragRatio = SeekGesturePolicy.scrubRatio(startRatio, (change.position.x - down.position.x) / size.width)
+                    cb.onScrubPreview((dragRatio * durationMs).toLong())
                 }
                 change.consume()
             }
-            if (durationMs > 0 && dragRatio >= 0f) {
-                onSeek((dragRatio * durationMs).toLong())
-            }
+            val target = SeekGesturePolicy.releaseRatio(moved, releasedAt - down.uptimeMillis,
+                viewConfiguration.longPressTimeoutMillis, tapRatio, dragRatio)
+            if (durationMs > 0 && target != null) cb.onSeek((target * durationMs).toLong())
             dragRatio = -1f
             dragLook = 0f
             pressed = false
-            onScrubEnd()
-            onLookChanged(0f)
-            onScrubPreview(-1L)
+            cb.onScrubEnd()
+            cb.onLookChanged(0f)
+            cb.onScrubPreview(-1L)
         }
-}
+    }
 }
 
 @Composable
