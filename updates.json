@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.32",
+      "name": "preview-7.32",
+      "code": 732,
+      "notes": "- 修复 回前台检查更新、修复充电唤醒后后台误续播\n- 维护 更新清单 vpreview-7.31 [skip ci]",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.32",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.32/bdFun-vpreview-7.32.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.31",
       "name": "preview-7.31",
       "code": 731,
