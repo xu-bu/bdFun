@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.33",
+      "name": "preview-7.33",
+      "code": 733,
+      "notes": "- 修复 最小化自动进小窗；App 不可见时暂停播放，不留纯后台播放\n- 新增 收藏页记住上次停留的二级 tab\n- 变更 画面横拖 seek 幅度放大到 1.5 倍\n- 维护 更新清单 vpreview-7.32 [skip ci]",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.33",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.33/bdFun-vpreview-7.33.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.32",
       "name": "preview-7.32",
       "code": 732,
