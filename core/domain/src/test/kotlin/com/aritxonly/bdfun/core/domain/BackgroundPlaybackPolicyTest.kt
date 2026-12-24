@@ -37,6 +37,14 @@ class BackgroundPlaybackPolicyTest {
         assertFalse(shouldUseAudioOnlyWhileHidden(backgroundPlay = true, manualAudioOnly = true))
     }
 
+    @Test fun hiddenAppPausesUnlessScreenIsLocked() {
+        assertTrue(shouldPauseWhenAppHidden(screenInteractive = true, keyguardLocked = false))
+        // 锁屏听视频：熄屏或停在锁屏界面都继续。
+        assertFalse(shouldPauseWhenAppHidden(screenInteractive = false, keyguardLocked = true))
+        assertFalse(shouldPauseWhenAppHidden(screenInteractive = true, keyguardLocked = true))
+        assertFalse(shouldPauseWhenAppHidden(screenInteractive = false, keyguardLocked = false))
+    }
+
     @Test fun stashedPipUsesAudioOnlyEvenWithoutBackgroundPlay() {
         // 小窗贴边收起：页面没 stop，后台播放设置关着也照样省流量。
         assertTrue(shouldUseAudioOnlyWhileHidden(backgroundPlay = false, manualAudioOnly = false,

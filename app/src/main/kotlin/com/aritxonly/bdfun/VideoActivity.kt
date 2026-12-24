@@ -12,7 +12,6 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import com.aritxonly.bdfun.core.application.PlaybackPhase
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -178,16 +177,7 @@ class VideoActivity : ComponentActivity() {
 
     /** 正在播放（未暂停、未缓冲、未播完）且允许继续播放时进入画中画；返回是否成功。 */
     private fun enterPictureInPictureIfPlaying(): Boolean {
-        val s = AppGraph.settings
-        // 用户主动暂停后退出不进画中画；playWhenReady=false 表示暂停（缓冲中仍为 true）。
-        // 例外：播放源还没准备好时播放器空闲、playWhenReady 仍是默认 false，按自动播放设置判断。
-        val snapshot = com.aritxonly.bdfun.ui.BackgroundPlayback.playbackSnapshot
-        val stillLoading = snapshot.phase == PlaybackPhase.Idle && !snapshot.ready && snapshot.error == null
-        if (!com.aritxonly.bdfun.core.domain.shouldEnterPipOnExit(
-                s.continuePlaybackAfterVideo, snapshot.playWhenReady,
-                stillLoading, s.autoPlay,
-                buffering = snapshot.phase == PlaybackPhase.Buffering,
-                ended = snapshot.phase == PlaybackPhase.Ended || snapshot.ended)) return false
+        if (!canEnterVideoPictureInPicture(com.aritxonly.bdfun.ui.BackgroundPlayback.playbackSnapshot)) return false
         return runCatching {
             enterPictureInPictureMode(com.aritxonly.bdfun.ui.videoPictureInPictureParams(
                 this, currentlyPlaying(), com.aritxonly.bdfun.ui.pipSourceRect(this)))
@@ -195,6 +185,7 @@ class VideoActivity : ComponentActivity() {
     }
 
     private val spaceHandOff = VideoPipSpaceHandOff(this)
+    private val autoPictureInPicture = VideoAutoPictureInPicture(this) { pipMode }
 
     /**
      * 看视频时点进 UP 主空间：视频进小窗继续播，空间页开在下面的主界面任务里。
@@ -340,6 +331,7 @@ class VideoActivity : ComponentActivity() {
         com.aritxonly.bdfun.ui.BackgroundPlayback.stopDetached()
         // 同理：旧视频页若还在画中画小窗里，新视频页打开时把它关掉。
         AppGraph.pictureInPicturePages.closeOthers(this)
+        autoPictureInPicture.bind()
         applyStatusBarStyle(AppGraph.settings.videoImmersiveStatusBar)
         if (android.os.Build.VERSION.SDK_INT >= 33 && !AppGraph.settings.notifAsked) {
             val granted = checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==

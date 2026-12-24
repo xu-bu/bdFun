@@ -362,7 +362,7 @@ internal class AppContainer(
     val sentHistory: SentHistoryStore? = context?.let { SentHistoryStore(it.applicationContext) }
     init {
         configureCacheRetry() // 缓存失败项重试解析器；直链有时效，重试时现取详情与直链。
-        configureCacheAutoRetryOnWifi(context) // WiFi 下冷启动自动重试失败任务。
+        configureCacheAutoRetryOnWifi(context); configureHiddenPlaybackGuard(context) // WiFi 自动重试缓存；App 隐藏即暂停。
         com.aritxonly.bdfun.core.application.observeRecommendationPlayback(
             recommendationOptimizer, playbackSession, presentationScope, android.os.SystemClock::elapsedRealtime)
         presentationScope.launch {

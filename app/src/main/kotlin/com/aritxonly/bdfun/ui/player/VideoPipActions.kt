@@ -35,6 +35,8 @@ internal const val PIP_SOURCE_TAG = "bdfun_pip_source"
  */
 internal fun videoPictureInPictureParams(
     activity: Activity, playing: Boolean, sourceRectHint: Rect? = null,
+    /** 离开 App（回桌面/切应用）时由系统自动进小窗。 */
+    autoEnter: Boolean = false,
 ): PictureInPictureParams {
     val toggle = pipAction(activity, if (playing) "暂停" else "播放", ACTION_PIP_TOGGLE, 21,
         if (playing) pauseIcon() else playIcon())
@@ -48,6 +50,7 @@ internal fun videoPictureInPictureParams(
         .setAspectRatio(Rational(16, 9))
         .setActions(if (all.size <= max) all else listOf(toggle))
         .setSeamlessResizeEnabled(true)
+        .setAutoEnterEnabled(autoEnter)
     if (sourceRectHint != null) builder.setSourceRectHint(sourceRectHint)
     return builder.build()
 }

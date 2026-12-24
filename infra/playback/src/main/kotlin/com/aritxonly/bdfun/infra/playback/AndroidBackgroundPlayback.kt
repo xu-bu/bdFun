@@ -157,6 +157,15 @@ open class AndroidBackgroundPlayback(
         }
     }
 
+    /**
+     * App 整体退到后台（非锁屏）：暂停唱片上的后台播放器并停掉页面保活服务。
+     * 页面上的前台播放器由页面暂停注册表负责暂停，这里不重复操作。
+     */
+    fun pauseForHiddenApp() {
+        if (detached) detachedPlayer?.pause()
+        stopKeepAlive()
+    }
+
     fun stopKeepAlive() {
         if (detached) return
         val ctx = appContext ?: return

@@ -4,6 +4,14 @@ package com.aritxonly.bdfun.core.domain
 fun shouldKeepPlaybackAlive(backgroundEnabled: Boolean, active: Boolean, playWhenReady: Boolean): Boolean =
     backgroundEnabled && active && playWhenReady
 
+/**
+ * App 整体不可见（没有任何页面、也没有画中画小窗）时是否暂停所有播放：
+ * 只有锁屏允许继续（锁屏听视频）；屏幕亮着却看不到 bdFun（回桌面没进小窗、小窗被划走、切到别的应用）
+ * 一律暂停，不留看不见的后台播放。
+ */
+fun shouldPauseWhenAppHidden(screenInteractive: Boolean, keyguardLocked: Boolean): Boolean =
+    screenInteractive && !keyguardLocked
+
 /** 页面退出偏好只约束真正关闭页面，不能把失去可见性当作退出。 */
 fun shouldPauseForVideoPageExit(stopOnExit: Boolean, finishing: Boolean, changingConfiguration: Boolean): Boolean =
     stopOnExit && finishing && !changingConfiguration
