@@ -8,8 +8,8 @@ object SeekGesturePolicy {
     /** 进度条：拖过 swipeSpan 的多少比例让 seekLook 满格；越小反馈越快。 */
     const val SEEK_LOOK_SPAN = 0.05f
 
-    /** 画面横拖：拖满屏宽占时长的比例；越小越适合秒级微调。 */
-    const val WINDOW_DRAG_SPAN = 0.08f
+    /** 画面横拖：拖满屏宽占时长的比例；越小越适合秒级微调。0.08 跳得太少，放大到 1.5 倍。 */
+    const val WINDOW_DRAG_SPAN = 0.12f
 
     /** 画面横拖的 seekLook：拖过屏宽多少比例满格；比进度条大，反馈更缓。 */
     const val WINDOW_LOOK_SPAN = 0.06f
