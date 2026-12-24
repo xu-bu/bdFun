@@ -13,6 +13,20 @@ class RecentFolderStoreTest {
         override fun readAll() = values.toMap()
         override fun write(key: String, openedAt: Long) { values[key] = openedAt }
         override fun remove(keys: Collection<String>) { keys.forEach { values.remove(it) } }
+        var subTab = 0
+        override fun readLastSubTab() = subTab
+        override fun writeLastSubTab(tab: Int) { subTab = tab }
+    }
+
+    @Test fun lastSubTabSurvivesRestartAndIgnoresOutOfRange() {
+        val storage = MemoryStorage()
+        assertEquals(0, RecentFolderStore(storage).lastSubTab)
+        RecentFolderStore(storage).rememberSubTab(2)
+        assertEquals(2, RecentFolderStore(storage).lastSubTab)
+        RecentFolderStore(storage).rememberSubTab(9)
+        assertEquals(2, RecentFolderStore(storage).lastSubTab)
+        storage.subTab = 7 // 旧数据或损坏：退回默认夹
+        assertEquals(0, RecentFolderStore(storage).lastSubTab)
     }
 
     @Test fun openingRecordsTimeAndSurvivesRestart() {

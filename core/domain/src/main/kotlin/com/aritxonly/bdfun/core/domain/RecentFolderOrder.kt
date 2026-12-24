@@ -10,6 +10,9 @@ interface RecentFolderStorage {
     fun readAll(): Map<String, Long>
     fun write(key: String, openedAt: Long)
     fun remove(keys: Collection<String>)
+    /** 收藏页最后停留的二级 tab（0 默认夹 … 4 追剧）；下次进来直接回到这个 tab。 */
+    fun readLastSubTab(): Int = 0
+    fun writeLastSubTab(tab: Int) {}
 }
 
 const val RECENT_FOLDER_LIMIT = 300

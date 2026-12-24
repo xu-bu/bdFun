@@ -39,7 +39,12 @@ internal class LibraryRuntime(
     }
     fun selectMode(target: Int) { interaction.pageChanged(); scope.launch { pager.animateScrollToPage(target) } }
     fun selectFolder(index: Int) { interaction.selectFolder(); scope.launch { data.loadFolder(index) } }
-    fun selectSubTab(tab: Int) { interaction.selectFolder(); data.selectSubTab(tab); scope.launch { data.loadSubTab() } }
+    fun selectSubTab(tab: Int) {
+        interaction.selectFolder(); data.selectSubTab(tab); dependencies.recentFolders?.rememberSubTab(tab)
+        scope.launch { data.loadSubTab() }
+    }
+    /** 进入收藏页：先回到上次停留的二级 tab，再并行加载五个 tab。 */
+    fun restoreSubTab() { dependencies.recentFolders?.lastSubTab?.let(data::selectSubTab) }
     fun openFolder(folder: FavoriteFolder) {
         interaction.selectFolder()
         dependencies.recentFolders?.markOpened(folder)
