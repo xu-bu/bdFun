@@ -134,6 +134,7 @@ class VideoActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        autoPictureInPicture.onResumed()
         com.aritxonly.bdfun.ui.BackgroundPlayback.stopKeepAlive()
         // Split panes use the page theme under system bars; stacked/fullscreen video uses light icons.
         runCatching {
@@ -186,6 +187,18 @@ class VideoActivity : ComponentActivity() {
 
     private val spaceHandOff = VideoPipSpaceHandOff(this)
     private val autoPictureInPicture = VideoAutoPictureInPicture(this) { pipMode }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        autoPictureInPicture.onUserLeaving(::enterPictureInPictureIfPlaying)
+    }
+
+    // 所有 startActivity 最终都走这里：标记为 App 内跳转，避免把「打开相关推荐/空间页」当成离开 App 进小窗。
+    @Deprecated("Activity API")
+    override fun startActivityForResult(intent: android.content.Intent, requestCode: Int, options: Bundle?) {
+        autoPictureInPicture.markInAppLaunch()
+        @Suppress("DEPRECATION") super.startActivityForResult(intent, requestCode, options)
+    }
 
     /**
      * 看视频时点进 UP 主空间：视频进小窗继续播，空间页开在下面的主界面任务里。
