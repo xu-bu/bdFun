@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.34",
+      "name": "preview-7.34",
+      "code": 734,
+      "notes": "- 修复 无网先占位、同时最多下载 2 个、失败依次换备用节点与原始地址\n- 新增 稍后再看页「更多」菜单增加缓存全部\n- 修复 上滑回桌面自动进小窗兼容不支持自动进入的桌面\n- 维护 更新清单 vpreview-7.33 [skip ci]",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.34",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.34/bdFun-vpreview-7.34.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.33",
       "name": "preview-7.33",
       "code": 733,
