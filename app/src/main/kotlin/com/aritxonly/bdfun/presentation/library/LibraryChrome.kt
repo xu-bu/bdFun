@@ -48,7 +48,16 @@ fun LibraryMorphMenuContent(dismiss: (after: () -> Unit) -> Unit) {
         text = "批量管理",
         onClick = { dismiss { LibraryPageBus.requestBatch() } },
     )
+    // 稍后再看页（batchCanCache 只在这一页为真）：一键把整个列表加入缓存。
+    if (LibraryPageBus.batchCanCache) {
+        GlassPopupItem(
+            text = "缓存全部",
+            onClick = { dismiss { LibraryPageBus.sendBatchAction(CACHE_ALL_ACTION) } },
+        )
+    }
 }
+
+internal const val CACHE_ALL_ACTION = "cache_all"
 
 @Composable
 fun LibraryBatchOverlay() {

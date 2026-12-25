@@ -56,6 +56,11 @@ internal class LibraryRuntime(
     fun closeFolder() { data.closeOpened() }
     fun batchAction(key: String) {
         val state = data.state.value
+        if (key == CACHE_ALL_ACTION) {
+            // 和批量「缓存」一样：入队后从稍后再看移除；不需要先进批量管理。
+            cacheWatchLaterBatch(state.watchLater.mapTo(HashSet()) { it.bvid })
+            return
+        }
         val folderTab = currentMode == 0 && state.favorites.subTab == 2 && state.favorites.opened == null
         if (folderTab) {
             val folders = interaction.folderBatchAction(key, state)
