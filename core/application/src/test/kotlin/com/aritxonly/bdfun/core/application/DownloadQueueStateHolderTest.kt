@@ -164,6 +164,114 @@ class DownloadQueueStateHolderTest {
         queue.close()
     }
 
+    @Test fun cdnNodeMissingFileFallsBackToOriginalUrl() = runBlocking {
+        // CDN 替换后的节点没有这个文件（404）：改用原始地址，从已下的部分接着下。
+        val files = CacheFilesFake()
+        val transfer = object : CacheTransferFake(files) {
+            override suspend fun download(url: String, target: String, resumeFrom: Long,
+                onBytes: suspend (Long) -> Unit): Outcome<Long> {
+                calls += "GET:$url"; resumeCalls += "$url@$resumeFrom"
+                if (url == "video" || url == "audio") return Outcome.Failure(AppError.Network("HTTP 404"))
+                val bytes = if (url == "rawvideo") 100L else 20L
+                storage.sizes[target] = bytes; clock += 220; onBytes(bytes)
+                return Outcome.Success(bytes)
+            }
+        }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        assertTrue(queue.enqueue(cacheDetail(), cacheQuality().copy(rawVideoUrl = "rawvideo"), 7, "audio", 12,
+            audioFallbacks = listOf("rawaudio")))
+        assertEquals(CacheStatus.Completed, queue.items.single().status)
+        assertTrue(transfer.calls.containsAll(listOf("GET:video", "GET:rawvideo", "GET:audio", "GET:rawaudio")))
+        queue.close()
+    }
+
+    @Test fun backupNodesAreTriedBeforeOriginalUrl() = runBlocking {
+        val files = CacheFilesFake()
+        val transfer = object : CacheTransferFake(files) {
+            override suspend fun download(url: String, target: String, resumeFrom: Long,
+                onBytes: suspend (Long) -> Unit): Outcome<Long> {
+                calls += "GET:$url"
+                if (url == "video") return Outcome.Failure(AppError.Network("HTTP 404"))
+                val bytes = if (url.contains("video")) 100L else 20L
+                storage.sizes[target] = bytes; clock += 220; onBytes(bytes)
+                return Outcome.Success(bytes)
+            }
+        }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        queue.enqueue(cacheDetail(), cacheQuality().copy(rawVideoUrl = "rawvideo", backupVideoUrls = listOf("backupvideo")),
+            7, "audio", 12)
+        assertEquals(CacheStatus.Completed, queue.items.single().status)
+        // 备用节点成功后不再走原始地址。
+        assertEquals(listOf("GET:video", "GET:backupvideo"), transfer.calls.filter { it.contains("video") && it.startsWith("GET") })
+        queue.close()
+    }
+
+    @Test fun atMostTwoDownloadsRunAtOnce() = runBlocking {
+        val files = CacheFilesFake(); val transfer = CacheTransferFake(files).apply { gate = CompletableDeferred() }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        for (cid in 7L..9L) assertTrue(queue.enqueue(cacheDetail(), cacheQuality(), cid, "audio", 12))
+        assertEquals(MAX_PARALLEL_CACHE_DOWNLOADS, transfer.calls.count { it == "GET:video" })
+        assertEquals(CacheStatus.Queued, queue.items.last().status)
+        transfer.gate!!.complete(Unit)
+        assertTrue(queue.items.all { it.status == CacheStatus.Completed })
+        queue.close()
+    }
+
+    @Test fun waitingEntryResolvesWhenOnlineAndKeepsWaitingOnFailure() = runBlocking {
+        val files = CacheFilesFake(); val transfer = CacheTransferFake(files)
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        val info = CacheVideoInfo("BV1234567890", 3, 0, "title", "https://cover", "owner", 5, 12)
+        assertTrue(queue.enqueueWaiting(info))
+        assertFalse(queue.enqueueWaiting(info)) // 同一视频不重复占位
+        assertEquals(CacheStatus.Waiting, queue.items.single().status)
+        assertFalse(queue.hasActive())
+        assertEquals(CacheStatus.Waiting, files.written.last().single().status)
+        // 还是没网：解析失败回到等待网络，不变成失败。
+        var online = false
+        queue.setRetryResolver {
+            if (!online) Outcome.Failure(AppError.Network("offline"))
+            else Outcome.Success(CacheRetryUrls("video", "audio",
+                resolved = CacheResolvedVideo(3, 7, 12, "title", "https://cover", "owner", 5, 80, "1080P")))
+        }
+        assertEquals(1, queue.retryWaiting())
+        assertEquals(CacheStatus.Waiting, queue.items.single().status)
+        // 联网：拿到 cid/清晰度后下载完成，可按 cid 找到离线播放。
+        online = true
+        assertEquals(1, queue.retryWaiting())
+        val done = queue.items.single()
+        assertEquals(CacheStatus.Completed, done.status)
+        assertEquals(7L, done.cid); assertEquals("1080P", done.qualityLabel)
+        assertNotNull(queue.findPlayable("BV1234567890", 7))
+        // 已有这个视频的缓存：列表再点缓存不会重复下载。
+        assertFalse(queue.enqueue(cacheDetail(), cacheQuality(), 7, "audio", 12))
+        queue.close()
+    }
+
+    @Test fun failedDownloadRetriesOnceWithFreshUrlsAutomatically() = runBlocking {
+        val files = CacheFilesFake()
+        val transfer = CacheTransferFake(files).apply { result = Outcome.Failure(AppError.Network("HTTP 404")) }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        var resolved = 0
+        queue.setRetryResolver { resolved++; transfer.result = null; Outcome.Success(CacheRetryUrls("video", "audio")) }
+        assertTrue(queue.enqueue(cacheDetail(), cacheQuality(), 7, "audio", 12))
+        // 不用用户手动点重试：自动换新直链重下一次就完成了。
+        assertEquals(1, resolved)
+        assertEquals(CacheStatus.Completed, queue.items.single().status)
+        queue.close()
+    }
+
+    @Test fun automaticRetryHappensOnlyOnce() = runBlocking {
+        val files = CacheFilesFake()
+        val transfer = CacheTransferFake(files).apply { result = Outcome.Failure(AppError.Network("HTTP 404")) }
+        val queue = cacheQueue(files, transfer); queue.initialize()
+        var resolved = 0
+        queue.setRetryResolver { resolved++; Outcome.Success(CacheRetryUrls("video", "audio")) }
+        queue.enqueue(cacheDetail(), cacheQuality(), 7, "audio", 12)
+        assertEquals(1, resolved)
+        assertEquals(CacheStatus.Failed, queue.items.single().status)
+        queue.close()
+    }
+
     @Test fun pauseKeepsPartialAndResumeContinuesFromIt() = runBlocking {
         val files = CacheFilesFake(); val transfer = CacheTransferFake(files).apply { gate = CompletableDeferred() }
         val queue = cacheQueue(files, transfer); queue.initialize()

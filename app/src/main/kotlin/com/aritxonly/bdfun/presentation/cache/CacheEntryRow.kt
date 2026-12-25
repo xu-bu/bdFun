@@ -84,8 +84,9 @@ internal fun CacheEntryRow(
                     },
                     onRetry = {
                         val resuming = entry.status == CacheStatus.Paused
+                        val waiting = entry.status == CacheStatus.Waiting
                         if (queue.retry(entry.id)) {
-                            context.showToast(if (resuming) "继续缓存…" else "正在重新缓存…")
+                            context.showToast(when { resuming -> "继续缓存…"; waiting -> "正在获取下载地址…"; else -> "正在重新缓存…" })
                         } else {
                             context.showToast("暂时无法重试，可左滑删除后重新缓存")
                         }

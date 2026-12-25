@@ -9,6 +9,8 @@ data class PlayInfo(
     /** CDN 替换前的原始音轨/兜底地址。 */
     val rawAudioUrl: String? = null,
     val rawFallbackUrl: String? = null,
+    /** 音轨的备用节点（backup_url）。 */
+    val audioBackupUrls: List<String> = emptyList(),
 ) {
     val isDash: Boolean get() = qualities.isNotEmpty() && audioUrl != null
 }

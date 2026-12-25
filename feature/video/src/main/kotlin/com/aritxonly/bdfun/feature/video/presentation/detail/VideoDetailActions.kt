@@ -165,6 +165,7 @@ class VideoDetailViewActions(
             cid = currentCid,
             audioUrl = audio,
             durationSec = seconds,
+            audioFallbacks = playInfo?.let { it.audioBackupUrls + listOfNotNull(it.rawAudioUrl) }.orEmpty(),
         )
         host.showToast(if (queued) "已加入缓存" else "该清晰度已在缓存中")
     }

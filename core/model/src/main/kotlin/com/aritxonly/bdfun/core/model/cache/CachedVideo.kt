@@ -1,7 +1,10 @@
 package com.aritxonly.bdfun.core.model.cache
 
-/** Paused：用户手动暂停，保留 .part 等继续时断点续传；冷启动不当成「下载已中断」。 */
-enum class CacheStatus { Queued, Downloading, Completed, Failed, Paused }
+/**
+ * Paused：用户手动暂停，保留 .part 等继续时断点续传；冷启动不当成「下载已中断」。
+ * Waiting：没网时先占位的条目（还没有 cid/清晰度/直链），联网后自动取详情和直链再下载。
+ */
+enum class CacheStatus { Queued, Downloading, Completed, Failed, Paused, Waiting }
 data class CacheVideoInfo(val bvid: String, val aid: Long, val cid: Long, val title: String,
     val cover: String, val ownerName: String, val ownerMid: Long, val durationSec: Int)
 data class CacheVideoFiles(val qualityId: Int, val qualityLabel: String,

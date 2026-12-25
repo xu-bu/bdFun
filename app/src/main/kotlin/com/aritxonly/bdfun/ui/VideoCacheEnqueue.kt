@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import android.content.Context
 import com.aritxonly.bdfun.AppGraph
+import com.aritxonly.bdfun.core.common.AppError
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.bdfun.core.domain.VideoStreamRequest
@@ -25,7 +26,8 @@ internal fun enqueueVideoCache(context: Context, scope: CoroutineScope, video: V
         val detail = when (val result = AppGraph.videoRepositoryForCast.videoDetail(bvid)) {
             is Outcome.Success -> result.value
             is Outcome.Failure -> {
-                notify(result.error.messageOr("获取视频信息失败"))
+                if (result.error is AppError.Network) queueWhileOffline(video, 0L, notify)
+                else notify(result.error.messageOr("获取视频信息失败"))
                 return@launch
             }
         }
@@ -44,7 +46,8 @@ internal fun enqueueVideoCache(context: Context, scope: CoroutineScope, video: V
         )) {
             is Outcome.Success -> result.value
             is Outcome.Failure -> {
-                notify(result.error.messageOr("获取下载地址失败"))
+                if (result.error is AppError.Network) queueWhileOffline(video, detail.cid, notify)
+                else notify(result.error.messageOr("获取下载地址失败"))
                 return@launch
             }
         }
@@ -56,7 +59,18 @@ internal fun enqueueVideoCache(context: Context, scope: CoroutineScope, video: V
         val queued = AppGraph.videoCache.enqueue(
             detail = detail, quality = quality, cid = detail.cid,
             audioUrl = play.audioUrl, durationSec = detail.duration,
+            audioFallbacks = play.audioBackupUrls + listOfNotNull(play.rawAudioUrl),
         )
         notify(if (queued) "已加入缓存" else "该清晰度已在缓存中")
     }
+}
+
+/**
+ * 网络不好拿不到详情或直链：先在缓存列表放一个「等待网络」的条目（用列表卡片已有的标题/封面），
+ * 联网后由下载队列自动取详情和直链再下载，不再只弹一句失败提示就什么都没留下。
+ */
+private fun queueWhileOffline(video: VideoItem, cid: Long, notify: (String) -> Unit) {
+    val info = com.aritxonly.bdfun.core.model.cache.CacheVideoInfo(video.bvid, video.aid, cid, video.title,
+        video.cover, video.ownerName, video.ownerMid, video.duration)
+    notify(if (AppGraph.videoCache.enqueueWaiting(info)) "网络不好，已加入缓存，联网后自动下载" else "已在缓存列表中")
 }

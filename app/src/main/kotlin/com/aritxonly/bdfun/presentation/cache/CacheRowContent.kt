@@ -42,7 +42,8 @@ internal fun androidx.compose.foundation.layout.RowScope.CacheRowContent(entry: 
                 CacheStatus.Failed -> entry.error ?: "缓存失败"
                 CacheStatus.Downloading -> "${entry.qualityLabel} · ${(entry.progress * 100).toInt()}% · ${formatSpeed(entry.speedBps)}"
                 CacheStatus.Paused -> "已暂停 · ${entry.qualityLabel} · ${(entry.progress * 100).toInt()}%"
-                else -> "${entry.qualityLabel} · ${(entry.progress * 100).toInt()}%"
+                CacheStatus.Waiting -> entry.error ?: "等待网络，联网后自动开始"
+                CacheStatus.Queued -> listOf("排队中", entry.qualityLabel).filter { it.isNotBlank() }.joinToString(" · ")
             },
             color = if (entry.status == CacheStatus.Failed) {
                 Color(0xFFE5484D)

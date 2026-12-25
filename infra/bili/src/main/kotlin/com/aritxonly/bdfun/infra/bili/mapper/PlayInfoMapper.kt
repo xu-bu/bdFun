@@ -44,7 +44,7 @@ internal fun mapPlayInfo(
         qualities += Quality(
             id = id, label = qualityLabel(id), width = rep.width, height = rep.height,
             frameRate = rep.frameRate, codec = rep.codec,
-            videoUrl = rewrite(baseUrl, rep.backups), rawVideoUrl = baseUrl,
+            videoUrl = rewrite(baseUrl, rep.backups), rawVideoUrl = baseUrl, backupVideoUrls = rep.backups,
         )
     }
     val fallback = dto.fallback
@@ -55,6 +55,7 @@ internal fun mapPlayInfo(
         rawFallbackUrl = fallback.takeIf { it.isNotBlank() },
         durationMs = dto.durationMs.takeIf { it > 0 } ?: (durationSec * 1000L),
         acceptQuality = dto.acceptQuality,
+        audioBackupUrls = selectedAudio?.backups.orEmpty(),
     )
 }
 

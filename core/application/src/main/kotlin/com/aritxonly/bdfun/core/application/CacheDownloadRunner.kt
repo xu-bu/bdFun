@@ -17,9 +17,9 @@ internal class CacheDownloadRunner(private val storage: VideoCacheStorage, priva
         val destination = request.destination
         var progress: CacheDownloadProgress? = null
         try {
-            val videoLength = transfer.contentLength(request.videoUrl)
+            val videoLength = length(request.videoUrls)
             checkCurrent(current)
-            val audioLength = transfer.contentLength(request.audioUrl)
+            val audioLength = length(request.audioUrls)
             val total = (videoLength.coerceAtLeast(0L) + audioLength.coerceAtLeast(0L)).takeIf { it > 0L } ?: 0L
             // 续传：已完成轨直接跳过；部分完成的 .part 保留为下一次 Range 起点。
             val video = readyTrack(destination.videoPart, destination.videoFile, videoLength)
@@ -27,12 +27,14 @@ internal class CacheDownloadRunner(private val storage: VideoCacheStorage, priva
             val activeProgress = CacheDownloadProgress(entry, total, now, video.first, audio.first)
             progress = activeProgress
             if (!video.second) {
-                downloadTrack(request.videoUrl, destination.videoPart, video.first, false, activeProgress, current, publish, persist)
+                downloadTrack(request.videoUrls, destination.videoPart, video.first, false,
+                    activeProgress, current, publish, persist)
                 checkCurrent(current)
                 storage.commit(destination.videoPart, destination.videoFile)
             }
             if (!audio.second) {
-                downloadTrack(request.audioUrl, destination.audioPart, audio.first, true, activeProgress, current, publish, persist)
+                downloadTrack(request.audioUrls, destination.audioPart, audio.first, true,
+                    activeProgress, current, publish, persist)
                 checkCurrent(current)
                 storage.commit(destination.audioPart, destination.audioFile)
             }
@@ -68,16 +70,35 @@ internal class CacheDownloadRunner(private val storage: VideoCacheStorage, priva
         return partial to false
     }
 
-    private suspend fun downloadTrack(url: String, target: String, resumeFrom: Long, audio: Boolean, progress: CacheDownloadProgress,
-        current: () -> Boolean, publish: suspend (CachedVideo) -> Unit, persist: suspend () -> Unit) {
-        checkCurrent(current)
-        when (val result = transfer.download(url, target, resumeFrom) { done ->
-            checkCurrent(current)
-            progress.update(done, audio)?.let { publish(it); if (progress.persist) persist() }
-        }) {
-            is Outcome.Success -> Unit
-            is Outcome.Failure -> throw CacheTransferException(result.error)
+    /** 第一个地址拿不到长度时按顺序问下一个。 */
+    private suspend fun length(urls: List<String>): Long {
+        for (url in urls) {
+            val length = transfer.contentLength(url)
+            if (length > 0L) return length
         }
+        return -1L
+    }
+
+    /**
+     * 依次尝试 CDN 替换后的地址 → 接口给的备用节点 → 原始地址：替换后的节点经常没有冷门视频的
+     * 文件（HTTP 404）。备用节点多为其它 CDN，通常比原始地址快，所以排在前面；换地址时从已下载的 .part 接着下。
+     */
+    private suspend fun downloadTrack(urls: List<String>, target: String, resumeFrom: Long, audio: Boolean,
+        progress: CacheDownloadProgress, current: () -> Boolean,
+        publish: suspend (CachedVideo) -> Unit, persist: suspend () -> Unit) {
+        var failure: AppError? = null
+        urls.forEachIndexed { index, url ->
+            checkCurrent(current)
+            val from = if (index == 0) resumeFrom else storage.size(target)
+            when (val result = transfer.download(url, target, from) { done ->
+                checkCurrent(current)
+                progress.update(done, audio)?.let { publish(it); if (progress.persist) persist() }
+            }) {
+                is Outcome.Success -> return
+                is Outcome.Failure -> failure = result.error
+            }
+        }
+        throw CacheTransferException(failure ?: AppError.Network("下载失败"))
     }
     private suspend fun checkCurrent(current: () -> Boolean) {
         currentCoroutineContext().ensureActive()
@@ -85,7 +106,12 @@ internal class CacheDownloadRunner(private val storage: VideoCacheStorage, priva
     }
 }
 internal data class CacheDownloadRequest(val initial: CachedVideo, val videoUrl: String,
-    val audioUrl: String, val destination: CacheDestination)
+    val audioUrl: String, val destination: CacheDestination,
+    /** 主地址失败后依次尝试的地址：备用节点，最后是 CDN 替换前的原始地址。 */
+    val videoFallbacks: List<String> = emptyList(), val audioFallbacks: List<String> = emptyList()) {
+    val videoUrls get() = (listOf(videoUrl) + videoFallbacks).filter { it.isNotBlank() }.distinct()
+    val audioUrls get() = (listOf(audioUrl) + audioFallbacks).filter { it.isNotBlank() }.distinct()
+}
 private class CacheTransferException(error: AppError) : Exception(when (error) {
     is AppError.Network -> error.message
     is AppError.Unknown -> error.message

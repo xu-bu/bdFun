@@ -17,7 +17,7 @@ import com.aritxonly.bdfun.core.model.cache.CacheStatus
 
 
 /**
- * 右侧操作：下载中/排队可「暂停」，已暂停可「继续」，失败可「重试」；
+ * 右侧操作：下载中/排队可「暂停」，已暂停可「继续」，失败或等待网络可「重试」；
  * 「详情」只给未完成的条目——完成的点整行就能播放，不需要再单独进详情。
  */
 @Composable
@@ -32,7 +32,7 @@ internal fun CacheRowActions(
         when (status) {
             CacheStatus.Queued, CacheStatus.Downloading -> CacheActionText("暂停", enabled, onPause)
             CacheStatus.Paused -> CacheActionText("继续", enabled, onRetry)
-            CacheStatus.Failed -> CacheActionText("重试", enabled, onRetry)
+            CacheStatus.Failed, CacheStatus.Waiting -> CacheActionText("重试", enabled, onRetry)
             CacheStatus.Completed -> Unit
         }
         // 详情走在线路由：只带 BV 号，让 VideoActivity 自己拉完整详情/评论。
