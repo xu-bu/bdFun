@@ -157,6 +157,7 @@ class VideoActivity : ComponentActivity() {
                 AppGraph.settings.backgroundPlay, playback.active, playback.playback.playWhenReady)) {
             background.startKeepAlive(this)
         }
+        autoPictureInPicture.onBackgrounding(::enterPictureInPictureIfPlaying)
         super.onPause()
         stopOrientationTracking()
     }

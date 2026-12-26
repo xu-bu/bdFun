@@ -12,6 +12,13 @@ fun shouldKeepPlaybackAlive(backgroundEnabled: Boolean, active: Boolean, playWhe
 fun shouldPauseWhenAppHidden(screenInteractive: Boolean, keyguardLocked: Boolean): Boolean =
     screenInteractive && !keyguardLocked
 
+/**
+ * 离开 App（回桌面、最近任务切换、快速切换应用）时是否允许尝试自动进小窗：
+ * 锁屏或熄屏留给「锁屏听视频」，不弹小窗。
+ */
+fun shouldEnterPipWhenLeavingApp(screenInteractive: Boolean, keyguardLocked: Boolean): Boolean =
+    screenInteractive && !keyguardLocked
+
 /** 页面退出偏好只约束真正关闭页面，不能把失去可见性当作退出。 */
 fun shouldPauseForVideoPageExit(stopOnExit: Boolean, finishing: Boolean, changingConfiguration: Boolean): Boolean =
     stopOnExit && finishing && !changingConfiguration

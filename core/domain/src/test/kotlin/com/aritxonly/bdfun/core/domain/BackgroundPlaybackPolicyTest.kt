@@ -73,4 +73,11 @@ class BackgroundPlaybackPolicyTest {
         assertFalse(shouldEnterPipOnExit(true, false, stillLoading = false, autoPlay = true))
         assertFalse(shouldEnterPipOnExit(false, false, stillLoading = true, autoPlay = true))
     }
+
+    @Test fun leavingAppAllowsPipOnlyWhenScreenIsUsable() {
+        assertTrue(shouldEnterPipWhenLeavingApp(screenInteractive = true, keyguardLocked = false))
+        assertFalse(shouldEnterPipWhenLeavingApp(screenInteractive = false, keyguardLocked = true))
+        assertFalse(shouldEnterPipWhenLeavingApp(screenInteractive = true, keyguardLocked = true))
+        assertFalse(shouldEnterPipWhenLeavingApp(screenInteractive = false, keyguardLocked = false))
+    }
 }
