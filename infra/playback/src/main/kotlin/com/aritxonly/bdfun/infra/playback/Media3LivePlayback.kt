@@ -41,6 +41,8 @@ class Media3LivePlayback(
                 DefaultDataSource.Factory(context.applicationContext, httpDataSource),
             ),
         )
+        // 耳机断开时暂停直播，避免外放漏音。
+        .setHandleAudioBecomingNoisy(true)
         .build()
         .apply { playWhenReady = true }
 

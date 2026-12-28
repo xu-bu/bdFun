@@ -36,6 +36,9 @@ internal fun buildPlayer(context: Context, decoderMode: Int, buffering: BufferSe
                 .build(),
             true,
         )
+        // 蓝牙耳机关机/断开、有线耳机拔出时系统发 AUDIO_BECOMING_NOISY：立即暂停，
+        // 不让声音从手机外放漏出来。后台唱片复用同一个播放器，也一并生效。
+        .setHandleAudioBecomingNoisy(true)
         .build()
 }
 

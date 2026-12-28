@@ -23,7 +23,8 @@ class Media3InlinePlaybackController(
     private val userAgent: String,
     private val headers: Map<String, String>,
 ) : InlinePlaybackController {
-    private val player = ExoPlayer.Builder(context).build().apply {
+    // 只加耳机断开即暂停（开声音预览时避免外放漏音），缓冲/音频焦点仍是默认 Builder。
+    private val player = ExoPlayer.Builder(context).setHandleAudioBecomingNoisy(true).build().apply {
         volume = if (muted) 0f else 1f
         repeatMode = Player.REPEAT_MODE_ONE
         playWhenReady = true
