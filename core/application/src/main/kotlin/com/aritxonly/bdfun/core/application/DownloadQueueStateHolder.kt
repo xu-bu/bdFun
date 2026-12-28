@@ -46,6 +46,10 @@ class DownloadQueueStateHolder(private val storage: VideoCacheStorage, transfer:
     private var danmakuSource: (suspend (cid: Long, durationSec: Int) -> List<DanmakuItem>?)? = null
     fun setDanmakuSource(source: suspend (cid: Long, durationSec: Int) -> List<DanmakuItem>?) { danmakuSource = source }
     fun danmaku(entry: CachedVideo): List<DanmakuItem>? = storage.readDanmaku(entry.id)
+    /** 联网拉到更新的弹幕后写回离线缓存；条目已删除时不写（writeDanmaku 也不会重建目录）。 */
+    fun updateDanmaku(entry: CachedVideo, items: List<DanmakuItem>) {
+        if (!closed && items.isNotEmpty() && this.items.any { it.id == entry.id }) storage.writeDanmaku(entry.id, items)
+    }
 
     private val mutable = MutableStateFlow<List<CachedVideo>>(emptyList())
     val state = mutable.asStateFlow()

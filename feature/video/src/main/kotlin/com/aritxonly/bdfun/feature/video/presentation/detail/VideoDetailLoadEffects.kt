@@ -33,6 +33,10 @@ fun LoadInitialVideo(
             detailController.restore(ports.downloads().detail(offline), offlinePlay, savedDanmaku.orEmpty(), emptyList())
             selectionController.restoreCid(offline.cid, video.cid)
             if (savedDanmaku == null) detailController.reloadDanmaku(offline.cid, offline.durationSec)
+            // 有网就换成最新弹幕并写回缓存；没网请求失败，继续用缓存时保存的弹幕。
+            else detailController.refreshDanmaku(offline.cid, offline.durationSec)?.let { fresh ->
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ports.downloads().updateDanmaku(offline, fresh) }
+            }
             return@LaunchedEffect
         }
         // 从相关推荐点进去再返回：直接用缓存，不再重新请求

@@ -39,6 +39,27 @@ class VideoDetailStateHolderTest {
         }
     }
 
+    @Test fun downloadedVideoRefreshesDanmakuOnlyWhenOnline() = runBlocking {
+        val saved = listOf(DanmakuItem(1_000, 1, 0xFFFFFF, 25f, "缓存时的弹幕"))
+        val latest = saved + DanmakuItem(2_000, 1, 0xFFFFFF, 25f, "新弹幕")
+        var online = false
+        val network = object : VideoPlaybackRepository {
+            override suspend fun playInfo(request: VideoStreamRequest): Outcome<PlayInfo> = Outcome.Failure(AppError.Network("offline"))
+            override suspend fun danmaku(cid: Long, durationSec: Int): Outcome<List<DanmakuItem>> =
+                if (online) Outcome.Success(latest) else Outcome.Failure(AppError.Network("offline"))
+            override suspend fun resumePosition(detail: VideoDetail): Outcome<Long> = Outcome.Success(0L)
+        }
+        val holder = VideoDetailStateHolder(Fake(), emptyList(), network)
+        holder.appendDanmaku(saved.single())
+        // 没网：保留缓存时保存的弹幕，不写回。
+        assertNull(holder.refreshDanmaku(7, 60))
+        assertEquals(saved, holder.state.value.danmaku)
+        // 有网：换成最新弹幕，并返回给调用方写回缓存。
+        online = true
+        assertEquals(latest, holder.refreshDanmaku(7, 60))
+        assertEquals(latest, holder.state.value.danmaku)
+    }
+
     @Test fun cachedRecommendationsAreAvailableBeforeNetwork() {
         val items = mutableListOf(video)
         val holder = holder(Fake(), items)

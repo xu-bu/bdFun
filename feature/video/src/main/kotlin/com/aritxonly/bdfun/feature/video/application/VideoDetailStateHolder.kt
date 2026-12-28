@@ -53,6 +53,18 @@ class VideoDetailStateHolder(
         if (version == danmakuRevision) mutableState.update { it.copy(danmaku = comments) }
     }
 
+    /**
+     * 播放已下载视频且有网时拉最新弹幕：成功且非空才替换（并返回新列表供写回缓存），
+     * 没网/失败保留缓存时保存的弹幕；换视频/分 P 后迟到的结果丢弃。
+     */
+    suspend fun refreshDanmaku(cid: Long, durationSec: Int): List<DanmakuItem>? {
+        val version = ++danmakuRevision
+        val fresh = playback.danmaku(cid, durationSec).valueOr(emptyList())
+        if (fresh.isEmpty() || version != danmakuRevision) return null
+        mutableState.update { it.copy(danmaku = fresh) }
+        return fresh
+    }
+
     fun appendDanmaku(item: DanmakuItem) {
         mutableState.update { it.copy(danmaku = it.danmaku + item) }
     }
