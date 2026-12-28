@@ -56,7 +56,7 @@ fun VideoPlayerLayout(
         // 新视频/分 P 首帧未出来时保持黑屏加载，不再先闪一下封面；
         // 换 CDN 和清晰度仍由播放器保留上一帧。
 
-        PlayerStatusOverlays(ui, fullscreen, ended, durationMs, ports.buffering)
+        PlayerStatusOverlays(ui, fullscreen, ended, durationMs, ports.buffering.indicator)
 
         BindPlayerOverlayBackHandling(ui, fullscreen)
 
@@ -80,6 +80,8 @@ fun VideoPlayerLayout(
         PlayerInlineAudio(playback, observed, presentation, ui, ports)
 
         PlayerDanmakuInputOverlay(fullscreen, danmaku, ui, ports.danmakuComposer)
+
+        PlayerWeakNetworkHint(playback, media, presentation, ui, ports.picture.accentColor, ports.buffering.openCache)
 
         ports.inlineMore()
         if (!presentation.pictureInPicture) ports.danmakuOverlays(this, danmakuVisible)

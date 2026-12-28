@@ -24,6 +24,9 @@ class PlayerDanmakuComposePorts(
     val allowUpIdentity: Boolean,
 )
 
+/** 缓冲中的居中动画，以及弱网提示里「缓存视频」的动作（暂停当前播放并打开缓存页）。 */
+class PlayerBufferingPorts(val indicator: @Composable (Modifier) -> Unit, val openCache: () -> Unit)
+
 /** app提供原平台动作/资源/共用弹幕适配；模块拥有原绘制与指针树。 */
 class PlayerRenderPorts(
     val page: PlayerPageHost,
@@ -31,7 +34,7 @@ class PlayerRenderPorts(
     val fullscreenActions: FullscreenActions,
     val picture: VideoPictureSettings,
     val surface: PlayerSurfaceSlots,
-    val buffering: @Composable (Modifier) -> Unit,
+    val buffering: PlayerBufferingPorts,
     val cover: @Composable (String, Modifier) -> Unit,
     val inlineAppearance: () -> InlinePlayerAppearance,
     val fullscreenVisuals: @Composable () -> PlayerFullscreenVisuals,

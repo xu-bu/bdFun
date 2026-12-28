@@ -42,7 +42,11 @@ internal fun rememberPlayerRenderPorts(
             danmakuOpacity = settings.danmakuOpacity,
         ),
         surface = rememberPlayerSurfaceSlots(),
-        buffering = { modifier -> TvBuffering(modifier = modifier, tvSize = 26.4.dp) },
+        buffering = PlayerBufferingPorts(
+            indicator = { modifier -> TvBuffering(modifier = modifier, tvSize = 26.4.dp) },
+            // 与打开相关推荐一致：先暂停，返回本页时自动续播。
+            openCache = { page.pauseAll(); com.aritxonly.bdfun.navigateToCache(context) },
+        ),
         cover = { cover, modifier -> InlinePlayerCover(cover, modifier) },
         inlineAppearance = ::inlinePlayerAppearance,
         fullscreenVisuals = {
