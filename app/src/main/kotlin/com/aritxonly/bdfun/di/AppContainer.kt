@@ -336,7 +336,7 @@ internal class AppContainer(
     fun spacePageResources(mid: Long) = SessionResourceSlot({ sessionController.identity }, {
         val identity = sessionController.identity
         com.aritxonly.bdfun.feature.space.application.SpaceStateHolder(
-            mid, com.aritxonly.bdfun.infra.bili.BiliSpaceRepository(api),
+            mid, com.aritxonly.bdfun.infra.bili.BiliSpaceRepository(api), spaceVideoOrders,
             { !closed && sessionController.identity == identity })
     }, { it.close() })
     fun onboardingStateHolder(scope: CoroutineScope, step: Int) =
@@ -390,7 +390,7 @@ internal class AppContainer(
             if (BuildConfig.DEBUG) FreezeWatchdog.start(app)
         }
     }
-
+    private val spaceVideoOrders = context?.let { com.aritxonly.bdfun.infra.storage.AndroidSpaceVideoOrderStorage(it) }
     companion object {
         fun create(context: Context): AppContainer {
             val app = context.applicationContext

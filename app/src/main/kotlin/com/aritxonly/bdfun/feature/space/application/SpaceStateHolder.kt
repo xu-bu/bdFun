@@ -2,6 +2,8 @@ package com.aritxonly.bdfun.feature.space.application
 
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.domain.SpaceRepository
+import com.aritxonly.bdfun.core.domain.SpaceVideoOrderStorage
+import com.aritxonly.bdfun.core.domain.normalizeSpaceVideoOrder
 import com.aritxonly.bdfun.core.model.user.SpaceSeason
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,10 +13,13 @@ import kotlinx.coroutines.flow.update
 /** 资料与分页只依赖仓储；头图解码、布局、手势留在表现层。 */
 internal class SpaceStateHolder(
     private val mid: Long, private val repository: SpaceRepository,
+    /** 记住每个 UP 主上次选的投稿排序；未注入时每次都是默认排序。 */
+    private val orderMemory: SpaceVideoOrderStorage? = null,
     private val currentOwner: () -> Boolean = { true },
 ) {
     val tools = SpaceToolsStateHolder(mid, repository, currentOwner)
-    private val mutable = MutableStateFlow(SpaceUiState())
+    private val mutable = MutableStateFlow(SpaceUiState(
+        videoOrder = normalizeSpaceVideoOrder(orderMemory?.read(mid) ?: 0)))
     val state = mutable.asStateFlow()
     private var bootstrapping = false
     private var closed = false
@@ -97,7 +102,9 @@ internal class SpaceStateHolder(
                     else -> it.profile.followed
                 })) }
                 val fallback = videos.awaitCurrent()
-                val included = (fetched as? Outcome.Success)?.value?.videos.orEmpty()
+                // 空间聚合接口带的投稿只按最新排序；记住了别的排序时改用按该排序单独请求的第一页。
+                val included = if (mutable.value.videoOrder != 0) emptyList()
+                    else (fetched as? Outcome.Success)?.value?.videos.orEmpty()
                 val first = if (included.isNotEmpty()) included else (fallback as? Outcome.Success)?.value.orEmpty()
                 mutable.update { it.copy(videos = it.videos.copy(items = first, page = 1, loaded = true,
                     end = if (included.isNotEmpty()) first.size < 30 else first.isEmpty(),
@@ -115,6 +122,7 @@ internal class SpaceStateHolder(
     /** 切换投稿排序：重置列表并重新拉第一页（含 revision 守卫避免旧响应污染）。 */
     fun setVideoOrder(order: Int) {
         if (!active || order !in 0..2 || order == mutable.value.videoOrder) return
+        orderMemory?.write(mid, order)
         mutable.update { it.copy(
             videoOrder = order,
             videos = SpaceContentState(revision = it.videos.revision + 1),

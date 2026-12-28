@@ -164,8 +164,9 @@ class SpaceStateHolderTest {
         override suspend fun seasons(mid: Long): Outcome<List<SpaceSeason>> { visit("seasons"); return Outcome.Success(emptyList()) }
         override suspend fun dynamics(mid: Long, offset: String): Outcome<FeedPage> { visit("dynamics"); return dynamicResult }
         override suspend fun relation(mid: Long): Outcome<Int?> { visit("relation"); return Outcome.Success(relation) }
+        val videoOrders = mutableListOf<Int>()
         override suspend fun videos(mid: Long, page: Int, order: Int): Outcome<List<VideoItem>> {
-            visit("videos:$page"); videosGate?.await()
+            visit("videos:$page"); videoOrders += order; videosGate?.await()
             return Outcome.Success(videos)
         }
         override suspend fun articles(mid: Long, page: Int): Outcome<List<SpaceArticle>> { visit("articles:$page"); return Outcome.Success(emptyList()) }
@@ -176,6 +177,33 @@ class SpaceStateHolderTest {
             return Outcome.Success(videos)
         }
         override suspend fun follow(mid: Long, followed: Boolean): Outcome<Boolean> { visit("follow"); followGate?.await(); return followResult }
+    }
+
+    private class MemoryOrders : com.aritxonly.bdfun.core.domain.SpaceVideoOrderStorage {
+        val values = HashMap<Long, Int>()
+        override fun read(mid: Long) = values[mid] ?: 0
+        override fun write(mid: Long, order: Int) { values[mid] = order }
+    }
+
+    @Test fun rememberedVideoOrderIsUsedOnNextVisit() = runBlocking {
+        val orders = MemoryOrders()
+        val first = SpaceStateHolder(1, Fake(), orderMemory = orders)
+        first.setVideoOrder(1)
+        assertEquals(1, orders.values[1L])
+        // 下次进同一个 UP 主：一开始就是「播放最多」，首屏请求也按这个排序，不用聚合接口里的最新投稿。
+        val source = Fake().apply {
+            videos = listOf(video(9))
+            profile = Outcome.Success(SpaceInfo(UserProfile(1, "姓名", "", "", 1, 0.0, false, ""), listOf(video(1))))
+        }
+        val next = SpaceStateHolder(1, source, orderMemory = orders)
+        assertEquals(1, next.state.value.videoOrder)
+        next.load(false, false)
+        assertEquals(listOf(1), source.videoOrders)
+        assertEquals(listOf("BV9"), next.state.value.videos.items.map { it.bvid })
+        // 另一个 UP 主不受影响；越界值退回默认。
+        assertEquals(0, SpaceStateHolder(2, Fake(), orderMemory = orders).state.value.videoOrder)
+        orders.values[3L] = 7
+        assertEquals(0, SpaceStateHolder(3, Fake(), orderMemory = orders).state.value.videoOrder)
     }
 
     @Test fun bootstrapFallsBackToSeparateVideoFeedAndResolvesMutualFollow() = runBlocking {
