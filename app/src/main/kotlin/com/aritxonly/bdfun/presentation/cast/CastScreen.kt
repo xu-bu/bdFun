@@ -44,19 +44,23 @@ internal fun CastScreenRoute(
     repository: CastDeviceRepository,
     session: CastSessionController,
     onSelect: (CastDevice) -> Unit,
+    lastDevice: com.aritxonly.bdfun.core.domain.cast.CastLastDeviceStorage? = null,
 ) {
     val sessionState by session.state.collectAsState()
     val holder = remember(repository) { CastScanStateHolder(repository) }
     val scanState by holder.state.collectAsState()
+    val last = remember(lastDevice) { lastDevice?.read() }
+    val list = com.aritxonly.bdfun.core.domain.cast.castDeviceList(last, scanState.devices)
 
     LaunchedEffect(Unit) { holder.scan() }
     CastScanScreen(
         scanning = scanState.scanning,
-        devices = scanState.devices,
+        devices = list,
         error = scanState.error ?: sessionState.message?.takeIf { sessionState.status == CastStatus.Error },
         connecting = sessionState.message?.takeIf { sessionState.status == CastStatus.Connecting },
         onRescan = { holder.scan() },
-        onSelect = onSelect,
+        // 选中即记为「上次使用」：下次打开扫描页不用等搜索，直接点它。
+        onSelect = { device -> lastDevice?.write(device); onSelect(device) },
         onDismissError = { holder.clearError() },
     )
 }
@@ -64,7 +68,7 @@ internal fun CastScreenRoute(
 @Composable
 private fun CastScanScreen(
     scanning: Boolean,
-    devices: List<CastDevice>,
+    devices: com.aritxonly.bdfun.core.domain.cast.CastDeviceList,
     error: String?,
     connecting: String?,
     onRescan: () -> Unit,
@@ -115,7 +119,17 @@ private fun CastScanScreen(
         Spacer(Modifier.height(8.dp))
         HorizontalDivider(color = colors.outline.copy(alpha = 0.3f))
 
-        if (devices.isEmpty() && !scanning) {
+        devices.last?.let { last ->
+            // 上次用过的设备置顶，搜索还没结束也能直接点；搜到后换成本次搜到的地址。
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = if (devices.lastFound) "上次使用 · 已找到" else if (scanning) "上次使用 · 正在确认是否在线…" else "上次使用 · 本次未搜到，可直接尝试连接",
+                style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+            )
+            DeviceRow(device = last, onClick = { onSelect(last) })
+            HorizontalDivider(color = colors.outline.copy(alpha = 0.3f))
+        }
+        if (devices.others.isEmpty() && devices.last == null && !scanning) {
             Spacer(Modifier.height(40.dp))
             Text(
                 text = "没有发现投屏设备\n请确认电视/盒子装了云视听小电视并打开，且与手机连接同一 WiFi",
@@ -124,7 +138,7 @@ private fun CastScanScreen(
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                items(devices, key = { it.udn }) { device -> DeviceRow(device = device, onClick = { onSelect(device) }) }
+                items(devices.others, key = { it.udn }) { device -> DeviceRow(device = device, onClick = { onSelect(device) }) }
             }
         }
     }

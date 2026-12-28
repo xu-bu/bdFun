@@ -47,6 +47,7 @@ class CastActivity : ComponentActivity() {
                 CastScreenRoute(
                     repository = AppGraph.castDeviceRepository,
                     session = session,
+                    lastDevice = remember { com.aritxonly.bdfun.infra.storage.AndroidCastLastDeviceStorage(applicationContext) },
                     onSelect = { device -> session.start(
                         device, bvid, cid, startSec, quality,
                         danmakuOn = settings.danmakuOn,
