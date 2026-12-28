@@ -27,7 +27,8 @@ class Media3PlaybackController(
     diagnosticLog: ((String) -> Unit)? = null,
 ) : PlaybackController {
     private val appContext = context.applicationContext
-    val player: ExoPlayer = buildPlayer(appContext, decoderMode, buffering, diagnosticLog)
+    private val network = PlaybackNetworkMonitor(appContext)
+    val player: ExoPlayer = buildPlayer(appContext, decoderMode, buffering, diagnosticLog, network)
     private val diagnostics = diagnosticLog?.let { PlaybackDiagnostics(appContext, it) }
     private val mutableState = MutableStateFlow(PlaybackSnapshot())
     override val state = mutableState.asStateFlow()
@@ -71,6 +72,7 @@ class Media3PlaybackController(
 
     override fun refresh(): PlaybackSnapshot {
         if (released) return mutableState.value
+        network.update(player)
         diagnostics?.sample(player)
         val phase = when (player.playbackState) {
             Player.STATE_BUFFERING -> PlaybackPhase.Buffering

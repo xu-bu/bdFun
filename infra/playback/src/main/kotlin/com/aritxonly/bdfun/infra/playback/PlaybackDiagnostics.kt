@@ -29,6 +29,10 @@ internal class PlaybackDiagnostics(context: android.content.Context, private val
         write("transfer elapsedMs=$totalLoadTimeMs bytes=$totalBytesLoaded estimate=$bitrateEstimate")
     }
 
+    override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+        write("droppedFrames=$droppedFrames elapsedMs=$elapsedMs")
+    }
+
     override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int,
         bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
         write("audioUnderrun bytes=$bufferSize bufferMs=$bufferSizeMs sinceFeedMs=$elapsedSinceLastFeedMs")
