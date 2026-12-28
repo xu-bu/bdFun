@@ -23,6 +23,21 @@ internal class VideoPagePresentationState(
     private var snapshot by mutableStateOf(holder.state.value)
     /** 由 VideoActivity 按系统小窗 UI 状态写入；只是页面瞬时窗口状态，不进 VideoPageState。 */
     override var pictureInPictureStashed by mutableStateOf(false)
+    /**
+     * 打开页面时要求先不播放（缓存页「详情」）：在用户自己按播放之前，所有播放源准备都不自动播放——
+     * 缓存视频会先用本地文件、再换在线地址，只拦第一次会被第二次准备带着自动播放。
+     * 用户按过播放后由 [releaseAutoPlayHold] 解除，之后换集/清晰度照常按设置。
+     */
+    var holdFirstAutoPlay = false
+    /** 已按「先不播放」准备过播放源；在这之前看到的播放状态可能是上一个页面残留的。 */
+    var heldSourcePrepared = false
+        private set
+    fun consumeAutoPlay(setting: Boolean): Boolean {
+        if (!holdFirstAutoPlay) return setting
+        heldSourcePrepared = true
+        return false
+    }
+    fun releaseAutoPlayHold() { holdFirstAutoPlay = false }
     init { scope.launch(start = CoroutineStart.UNDISPATCHED) { holder.state.collect { snapshot = holder.state.value } } }
     private fun update(transform: (com.aritxonly.bdfun.core.application.VideoPageState) -> com.aritxonly.bdfun.core.application.VideoPageState) {
         holder.update(transform)

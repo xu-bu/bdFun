@@ -77,6 +77,14 @@ class RouteJsonCodecTest {
         val route = Route.Video(video.bvid, video.aid, video, true, 21, 22, 23)
         assertEquals(route, RouteJsonCodec().decode(codec.encode(route)))
     }
+    @Test fun noAutoPlayFlagSurvivesAndDefaultsToAutoPlay() {
+        val held = Route.Video("BVcache", autoPlay = false)
+        assertEquals(held, RouteJsonCodec().decode(RouteJsonCodec().encode(held)))
+        // 旧版本写的路由没有这个字段：照常自动播放。
+        val legacy = RouteJsonCodec().encode(Route.Video("BVold")).replace(",\"autoPlay\":true", "")
+        assertEquals(true, (RouteJsonCodec().decode(legacy) as Route.Video).autoPlay)
+    }
+
     @Test fun nestedForwardAndAllFeedMetadataSurviveRoundTrip() {
         val forwarded = dynamic.copy(id = "forward", attachments = dynamic.attachments.copy(orig = dynamic))
         val route = Route.Feed(forwarded.id, forwarded)

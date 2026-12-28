@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.aritxonly.bdfun.ui.LocalVideoPageState
@@ -368,6 +369,12 @@ class VideoActivity : ComponentActivity() {
         if (route?.snapshot == null && requestedBvid.isNullOrBlank() && requestedAid <= 0L) {
             finishForMissingRoute("视频标识")
             return
+        }
+        pageState.holdFirstAutoPlay = route?.autoPlay == false
+        if (pageState.holdFirstAutoPlay) lifecycleScope.launch {
+            // 用户按了播放（播放意图变为 true）才解除，之后换集/清晰度恢复按设置自动播放。
+            com.aritxonly.bdfun.ui.BackgroundPlayback.state.first { pageState.heldSourcePrepared && it.playback.playWhenReady }
+            pageState.releaseAutoPlayHold()
         }
         setContent {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {

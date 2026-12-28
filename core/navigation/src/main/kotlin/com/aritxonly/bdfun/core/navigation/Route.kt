@@ -11,6 +11,8 @@ sealed interface Route {
         val bvid: String, val aid: Long = 0, val snapshot: VideoItem? = null,
         val fromVideoPage: Boolean = false,
         val commentRoot: Long = 0, val commentTarget: Long = 0, val seekMs: Long = 0,
+        /** false：打开后先不播放（缓存页「详情」只看简介/评论），之后换集/清晰度照常按设置自动播放。 */
+        val autoPlay: Boolean = true,
     ) : Route
     data class Space(val mid: Long) : Route
     data class Feed(val id: String, val snapshot: FeedItem? = null) : Route

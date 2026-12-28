@@ -95,10 +95,10 @@ fun navigateToVideo(context: Context, video: VideoItem, fromVideoPage: Boolean =
         Route.Video(video.bvid, video.aid, video, fromVideoPage)))
 }
 
-/** 只有 BV 号时直接开播放页，由 VideoActivity 自己拉详情。 */
-fun navigateToVideoByBvid(context: Context, bvid: String) {
+/** 只有 BV 号时直接开播放页，由 VideoActivity 自己拉详情；autoPlay=false 时进去先不播放。 */
+fun navigateToVideoByBvid(context: Context, bvid: String, autoPlay: Boolean = true) {
     context.teakTapHaptic()
-    context.startActivity(createRouteIntent(context, Route.Video(bvid = bvid)))
+    context.startActivity(createRouteIntent(context, Route.Video(bvid = bvid, autoPlay = autoPlay)))
 }
 
 /**

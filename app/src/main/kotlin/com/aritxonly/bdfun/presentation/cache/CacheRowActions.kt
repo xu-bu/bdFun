@@ -18,7 +18,7 @@ import com.aritxonly.bdfun.core.model.cache.CacheStatus
 
 /**
  * 右侧操作：下载中/排队可「暂停」，已暂停可「继续」，失败或等待网络可「重试」；
- * 「详情」只给未完成的条目——完成的点整行就能播放，不需要再单独进详情。
+ * 「详情」所有条目都有：进在线详情页看简介/评论，进去先不自动播放（点整行才是直接播放缓存）。
  */
 @Composable
 internal fun CacheRowActions(
@@ -36,9 +36,7 @@ internal fun CacheRowActions(
             CacheStatus.Completed -> Unit
         }
         // 详情走在线路由：只带 BV 号，让 VideoActivity 自己拉完整详情/评论。
-        if (status != CacheStatus.Completed) {
-            CacheActionText("详情", enabled, onOpenDetail, fontSize = 11, vertical = 3)
-        }
+        CacheActionText("详情", enabled, onOpenDetail, fontSize = 11, vertical = 3)
     }
 }
 

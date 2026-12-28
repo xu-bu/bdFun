@@ -12,7 +12,7 @@ internal fun rememberPlayerEntryPorts(): PlayerEntryPorts {
     val engine = PlayerEnginePorts(page, dependencies.background, dependencies.progress,
         rememberPlayerExitHooks(), rememberPlayerDiagnostics(),
         PlayerEngineSettings({ settings.backgroundPlay }, { settings.loudnessEq },
-            { settings.boostDefaultSpeed }, { settings.autoPlay }, { settings.resumePlayback },
+            { settings.boostDefaultSpeed }, { page.consumeAutoPlay(settings.autoPlay) }, { settings.resumePlayback },
             { settings.autoPlayNext = it }))
     return PlayerEntryPorts(
         createPlayback = { dependencies.createPlayback(context, runCatching { settings.decoderMode }.getOrDefault(0)) },
