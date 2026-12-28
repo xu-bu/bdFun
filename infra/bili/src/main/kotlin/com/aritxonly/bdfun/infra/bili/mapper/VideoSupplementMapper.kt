@@ -62,6 +62,17 @@ internal fun mapSponsorSegments(text: String): List<SponsorSegment> {
     }
 }
 
+/**
+ * 按哈希前缀查询会返回多个视频，只取当前视频；mute / poi / full 不是「跳到结尾」的片段，不参与空降。
+ * 响应不是数组时抛 JSONException，由调用方换下一个节点。
+ */
+internal fun mapSponsorSegmentsForVideo(text: String, bvid: String): List<SponsorSegment> =
+    JSONArray(text).objects()
+        .filter { it.optString("videoID") == bvid }
+        .mapNotNull { it.optJSONArray("segments") }
+        .flatMap { mapSponsorSegments(it.toString()) }
+        .filter { it.actionType == "skip" }
+
 internal fun mapCdnSampleUrl(data: JSONObject, isMcdnResource: (String) -> Boolean): String? {
     val rep = data.optJSONObject("dash")
         ?.optJSONArray("video")

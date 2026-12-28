@@ -154,7 +154,7 @@ internal class BiliApiContext(
 
     internal fun cdnServiceById(id: String) = cdnResolver(id)
     internal val messageUsers = MessageUserCache()
-    internal val sponsorSegments = SponsorSegmentCache()
+    internal val sponsorSegments = SponsorSegmentClient(HttpClients.base, log)
 }
 
 internal data class MessageVideoBrief(val cover: String, val ownerMid: Long)

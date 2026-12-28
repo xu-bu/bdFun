@@ -236,29 +236,8 @@ internal suspend fun BiliApiContext.danmakuXml(cid: Long): List<DanmakuItem> = w
     parseDanmakuXml(xml, danmakuUserHash(mid))
 }
 
-/**
- * 空降助手：从 BilibiliSponsorBlock 公共 API 拉取当前视频的片段。
- * 只在视频页进入时请求一次，结果缓存在内存里，不参与每帧逻辑。
- */
-
-internal suspend fun BiliApiContext.sponsorSegments(bvid: String): List<SponsorSegment> = withContext(Dispatchers.IO) {
-    if (bvid.isBlank()) return@withContext emptyList()
-    sponsorSegments.get(bvid)?.let { return@withContext it }
-    val result = cancellableCatching {
-        val request = Request.Builder()
-            .url("https://www.bsbsb.top/api/skipSegments?videoID=$bvid")
-            .header("User-Agent", UA)
-            .get()
-            .build()
-        val text = http.await(request).use { response ->
-            if (!response.isSuccessful) return@cancellableCatching emptyList()
-            response.body?.string().orEmpty()
-        }
-        mapSponsorSegments(text)
-    }.getOrDefault(emptyList())
-    sponsorSegments.put(bvid, result)
-    result
-}
+/** 空降助手：进入视频页时请求一次，结果缓存在内存里，不参与每帧逻辑。 */
+internal suspend fun BiliApiContext.sponsorSegments(bvid: String): List<SponsorSegment> = sponsorSegments.load(bvid)
 
 internal suspend fun BiliApiContext.sendDanmaku(
     cid: Long,
