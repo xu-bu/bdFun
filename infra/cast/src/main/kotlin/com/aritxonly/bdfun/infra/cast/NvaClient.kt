@@ -18,9 +18,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
+import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -36,6 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class NvaClient(
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val handshakeTimeoutMs: Int = HANDSHAKE_TIMEOUT_MS,
 ) {
     /** TV 推来的帧（状态变化、ping 等），供上层更新进度/播放状态。 */
     val tvFrames: SharedFlow<NvaFrame> get() = _tvFrames
@@ -71,29 +74,36 @@ class NvaClient(
             // 已连接则复用；换设备时上层先 close()。
             return@withContext Outcome.Success(Unit)
         }
+        val sock = Socket()
         try {
-            val sock = Socket()
             sock.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-            sock.soTimeout = 0 // 读循环用阻塞读 + 关 socket 唤醒，不靠 soTimeout
+            sock.soTimeout = handshakeTimeoutMs // 电视接了连接却不回应时，不能一直停在「正在连接」
             sock.tcpNoDelay = true
             val session = UUID.randomUUID().toString()
             val deviceUuid = newClientUuid()
             out = sock.getOutputStream()
             out?.write(buildSetup("SETUP", session, deviceUuid, host, port))
             out?.flush()
-            if (!waitHandshake(sock)) {
+            // 握手与读循环必须共用同一个缓冲流：电视可能把首帧和握手响应放在一个包里，换流会丢掉已缓冲的帧。
+            val input = BufferedInputStream(sock.getInputStream(), 8192)
+            if (!waitHandshake(input)) {
                 val detail = lastHandshake.trim().replace(Regex("\\s+"), " ").take(160)
                 sock.close()
                 return@withContext Outcome.Failure(
                     AppError.Network("电视拒绝了投屏连接（握手失败）${if (detail.isEmpty()) "" else "：$detail"}")
                 )
             }
+            sock.soTimeout = 0 // 读循环用阻塞读 + 关 socket 唤醒，不靠 soTimeout
             socket = sock
             closed = false
             seq.set(0)
-            readJob = scope.launch { readLoop(sock) }
+            readJob = scope.launch { readLoop(input) }
             Outcome.Success(Unit)
+        } catch (_: SocketTimeoutException) {
+            runCatching { sock.close() }
+            Outcome.Failure(AppError.Network("电视没有响应，请确认电视端已打开后重试"))
         } catch (e: Exception) {
+            runCatching { sock.close() }
             Outcome.Failure(AppError.Network("连接电视失败：${e.message ?: "未知错误"}"))
         }
     }
@@ -143,9 +153,8 @@ class NvaClient(
         out = null
     }
 
-    private suspend fun readLoop(sock: Socket) {
+    private suspend fun readLoop(input: InputStream) {
         val decoder = NvaFrameDecoder()
-        val input = BufferedInputStream(sock.getInputStream(), 8192)
         val buffer = ByteArray(8192)
         try {
             while (!closed) {
@@ -184,9 +193,9 @@ class NvaClient(
         }
     }
 
-    /** 读 SETUP 的文本响应，直到空行（HTTP 风格头）；确认含 200 OK。 */
-    private fun waitHandshake(sock: Socket): Boolean {
-        val input = BufferedInputStream(sock.getInputStream(), 1024)
+    /** 读 SETUP 的文本响应，直到空行（HTTP 风格头）；确认含 200 OK。超时向上抛，由 connect 给出「没有响应」。 */
+    private fun waitHandshake(input: InputStream): Boolean {
+        lastHandshake = "" // 不让上一台电视的拒绝原因出现在这次的提示里
         val response = StringBuilder()
         try {
             while (response.length < 4096) {
@@ -196,6 +205,8 @@ class NvaClient(
                 // 头部以空行结束：CRLF CRLF 或 LF LF
                 if (response.endsWith("\r\n\r\n") || response.endsWith("\n\n")) break
             }
+        } catch (e: SocketTimeoutException) {
+            throw e
         } catch (_: Exception) {
             return false
         }
@@ -226,6 +237,7 @@ class NvaClient(
     companion object {
         const val DEFAULT_PORT = 9958
         private const val CONNECT_TIMEOUT_MS = 5_000
+        private const val HANDSHAKE_TIMEOUT_MS = 5_000
         /** Stop 写出后给电视的处理窗口，避免 socket 立刻关闭导致 Stop 未被消费。 */
         private const val STOP_FLUSH_DELAY_MS = 250L
         /** 握手失败时保存原文，便于上层日志排查。 */

@@ -5,8 +5,6 @@ import android.net.wifi.WifiManager
 import com.aritxonly.bdfun.core.common.AppError
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.domain.cast.CastDeviceRepository
-import com.aritxonly.bdfun.core.domain.cast.extractHost
-import com.aritxonly.bdfun.core.domain.cast.parseCastDescription
 import com.aritxonly.bdfun.core.domain.cast.parseSsdpResponse
 import com.aritxonly.bdfun.core.model.cast.CastDevice
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +15,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.net.DatagramPacket
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -120,33 +117,11 @@ class AndroidCastDeviceRepository(
         return locations.toList()
     }
 
-    /** 拉一台设备的描述文档，确认是渲染设备后回调；单台失败不影响整轮搜索。 */
+    /** 单台设备拉取失败不影响整轮搜索。 */
     private suspend fun fetchAndEmit(location: String, onDevice: (CastDevice) -> Unit) {
-        val request = Request.Builder().url(location).get().build()
-        val xml = try {
-            http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return
-                response.body?.string().orEmpty()
-            }
-        } catch (_: Exception) {
-            return
-        }
-        if (xml.isBlank()) return
-        val parsed = parseCastDescription(xml) ?: return
-        val host = extractHost(location) ?: return
+        val device = fetchCastDevice(http, location) ?: return
         currentCoroutineContext().ensureActive()
-        onDevice(
-            CastDevice(
-                udn = parsed.udn,
-                name = parsed.name,
-                location = location,
-                deviceType = parsed.deviceType,
-                manufacturer = parsed.manufacturer,
-                modelName = parsed.modelName,
-                nvaHost = host,
-                isNva = parsed.isNva,
-            ),
-        )
+        onDevice(device)
     }
 
     private companion object {
