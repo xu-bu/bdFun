@@ -35,3 +35,23 @@ fun selectPlaybackRecovery(
     !usingFallback && !info?.fallbackUrl.isNullOrBlank() -> PlaybackRecoveryAction.RetryFallback
     else -> PlaybackRecoveryAction.Fail
 }
+
+/** 磁盘缓存键（null 表示交给地址推断）：按内容定位，换签名、换 CDN 节点、隔天回看都命中同一份。 */
+data class PlaybackCacheKeys(val video: String?, val audio: String?)
+
+/**
+ * 缓存键必须唯一对应一个文件：同一 BV 的不同分 P、清晰度、编码、音视频轨都是不同文件，
+ * 所以用 cid（已区分 BV 与分 P）+ 轨道 + 清晰度/编码。与 [resolvePlaybackSourceUrls] 选同一条路：
+ * 走 DASH 分轨时有显式键；走 durl 整段兜底时清晰度不确定，不给显式键，宁可不命中也不串内容。
+ */
+fun playbackCacheKeys(cid: Long, quality: Quality?, info: PlayInfo?, usingOriginal: Boolean, usingFallback: Boolean): PlaybackCacheKeys {
+    if (cid <= 0L || usingFallback) return PlaybackCacheKeys(null, null)
+    val dash = when {
+        quality == null -> false
+        usingOriginal -> quality.rawVideoUrl.isNotBlank() || info?.rawFallbackUrl.isNullOrBlank()
+        else -> true
+    }
+    val video = if (dash && quality != null) "bili:$cid:video:${quality.id}:${quality.codec}" else null
+    val audio = info?.audioId?.takeIf { it > 0 }?.let { "bili:$cid:audio:$it" }
+    return PlaybackCacheKeys(video, audio)
+}

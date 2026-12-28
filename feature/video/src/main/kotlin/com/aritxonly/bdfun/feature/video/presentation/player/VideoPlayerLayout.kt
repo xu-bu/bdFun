@@ -72,6 +72,7 @@ fun VideoPlayerLayout(
         val audioOnly by ui.fsAudioOnly
         if (!audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
         PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs)
+        PlayerCacheHitBadge(playback, fullscreen, presentation.pictureInPicture)
 
         PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, positionMs)
 

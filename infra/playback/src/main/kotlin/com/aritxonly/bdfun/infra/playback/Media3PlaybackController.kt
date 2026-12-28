@@ -41,6 +41,11 @@ class Media3PlaybackController(
     private var resumeFallbackTried = false
     private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var retryJob: Job? = null
+    // 后台整段预下载（无限向后缓冲），每次换播放源取消旧任务；IO 线程，阻塞读取可被中断。
+    private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var prefetchJob: Job? = null
+    @Volatile private var videoTrackDisabled = false
+    private val prefetchLog = diagnosticLog
     private var mediaKey: String? = null
     private val observer = object : Player.Listener {
         override fun onRenderedFirstFrame() { listeners.forEach { it.onRenderedFirstFrame() } }
@@ -73,6 +78,7 @@ class Media3PlaybackController(
     override fun refresh(): PlaybackSnapshot {
         if (released) return mutableState.value
         network.update(player)
+        videoTrackDisabled = androidx.media3.common.C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes
         diagnostics?.sample(player)
         val phase = when (player.playbackState) {
             Player.STATE_BUFFERING -> PlaybackPhase.Buffering
@@ -113,13 +119,17 @@ class Media3PlaybackController(
         val raw = DefaultDataSource.Factory(appContext, http)
         // 网络源套磁盘缓存：播过的片段落盘，seek 回退命中本地数据秒开；本地已下载视频直读。
         val videoFactory = if (isCacheableUrl(source.videoUrl)) cachedDataSourceFactory(appContext, raw) else raw
-        val video: MediaSource = ProgressiveMediaSource.Factory(videoFactory).createMediaSource(MediaItem.fromUri(source.videoUrl))
+        val video: MediaSource = ProgressiveMediaSource.Factory(videoFactory)
+            .createMediaSource(cachedMediaItem(source.videoUrl, source.videoCacheKey))
         val audioUrl = source.audioUrl
         val media = if (audioUrl.isNullOrBlank()) video else MergingMediaSource(video,
             ProgressiveMediaSource.Factory(
                 if (isCacheableUrl(audioUrl)) cachedDataSourceFactory(appContext, raw) else raw,
-            ).createMediaSource(MediaItem.fromUri(audioUrl)))
-        mutableState.value = mutableState.value.copy(error = null)
+            ).createMediaSource(cachedMediaItem(audioUrl, source.audioCacheKey)))
+        // 打开新视频时看一眼磁盘：在后台预下载和本次播放写入之前算，反映的是「之前就缓存过」。
+        val hit = if (recovering) mutableState.value.cacheHit
+            else diskCacheHit(source.videoUrl, source.videoCacheKey)?.let { PlaybackCacheHit(sourceRevision, it) }
+        mutableState.value = mutableState.value.copy(error = null, cacheHit = hit)
         // 起始位置随媒体源一次提交，避免 prepare 后再 seek 短暂发布零进度。
         // 位置必须在媒体时长内，否则合并源 seek 会直接失败（表现为根本播不了）。
         mediaKey = continued.mediaKey
@@ -129,6 +139,51 @@ class Media3PlaybackController(
         player.playWhenReady = continued.autoPlay
         player.setPlaybackSpeed(continued.speed)
         refresh()
+        prefetchRest(source, raw)
+    }
+
+    /** 显式缓存键挂在 MediaItem 上：CacheDataSource 读写都用它，而不是带签名的地址。 */
+    private fun cachedMediaItem(url: String, cacheKey: String?): MediaItem =
+        MediaItem.Builder().setUri(url).apply { if (cacheKey != null) setCustomCacheKey(cacheKey) }.build()
+
+    /** 视频轨已在磁盘上的比例（%），-1 为总长未知；不到 1 MiB 或不可缓存时视为没命中。 */
+    private fun diskCacheHit(url: String, cacheKey: String?): Int? {
+        if (!isCacheableUrl(url)) return null
+        return runCatching {
+            val cache = PlaybackDiskCache.get(appContext)
+            val key = cacheKey ?: playbackCacheKey(url)
+            val cached = cache.getCachedBytes(key, 0, androidx.media3.common.C.LENGTH_UNSET.toLong())
+            val length = androidx.media3.datasource.cache.ContentMetadata.getContentLength(cache.getContentMetadata(key))
+            cacheHitPercent(cached, length)
+        }.getOrNull()
+    }
+
+    /**
+     * 把整个视频预下载到磁盘缓存：先等几秒让首屏起播独占带宽，再顺序下载音轨、视频轨。
+     * CacheWriter 只补缓存里缺的片段，播放器读到这些位置时直接命中本地数据，不会再因网络卡顿。
+     */
+    private fun prefetchRest(source: PlaybackSource, raw: androidx.media3.datasource.DataSource.Factory) {
+        prefetchJob?.cancel()
+        val revision = sourceRevision
+        prefetchJob = prefetchScope.launch {
+            delay(PREFETCH_START_DELAY_MS)
+            for (url in prefetchUrls(source.videoUrl, source.audioUrl, videoTrackDisabled)) {
+                if (revision != sourceRevision || released) return@launch
+                val dataSource = cachedDataSourceFactory(appContext, raw).createDataSource()
+                val key = if (url == source.videoUrl) source.videoCacheKey else source.audioCacheKey
+                val spec = androidx.media3.datasource.DataSpec.Builder().setUri(android.net.Uri.parse(url)).setKey(key).build()
+                val writer = androidx.media3.datasource.cache.CacheWriter(dataSource, spec, null, null)
+                try {
+                    runInterruptible { writer.cache() }
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (failure: Exception) {
+                    // 直链过期、断网、磁盘满：放弃预下载，播放器照常按需加载。
+                    prefetchLog?.invoke("prefetch stopped: ${failure.javaClass.simpleName} ${failure.message}")
+                    return@launch
+                }
+            }
+        }
     }
     private fun retryNetworkFailure(failure: PlaybackFailure): Boolean {
         if (released || lastSource == null) return false
@@ -203,9 +258,13 @@ class Media3PlaybackController(
         released = true
         sourceRevision++
         recoveryScope.cancel()
+        prefetchScope.cancel()
         player.removeListener(observer)
         listeners.clear()
         player.release()
         mutableState.value = mutableState.value.copy(playing = false, playWhenReady = false, phase = PlaybackPhase.Idle)
     }
 }
+
+/** 首屏起播先独占带宽几秒，再开始后台整段预下载。 */
+private const val PREFETCH_START_DELAY_MS = 3_000L

@@ -56,6 +56,7 @@ internal fun mapPlayInfo(
         durationMs = dto.durationMs.takeIf { it > 0 } ?: (durationSec * 1000L),
         acceptQuality = dto.acceptQuality,
         audioBackupUrls = selectedAudio?.backups.orEmpty(),
+        audioId = selectedAudio?.id ?: 0,
     )
 }
 

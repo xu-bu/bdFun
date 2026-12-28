@@ -64,11 +64,14 @@ fun BindPlayerSource(
             progress.resumeFor(bvid, presentation.fullscreenInfo.currentCid)
         } else 0L
         ui.preparedMediaKey.value = mediaKey
+        val cacheKeys = com.aritxonly.bdfun.core.domain.playbackCacheKeys(
+            presentation.fullscreenInfo.currentCid, quality, info, usingOriginal, usingFallback)
         playback.prepare(PlaybackSource(
             videoUrl = url, audioUrl = audioUrl, mediaKey = mediaKey,
             headers = mapOf("Referer" to "https://www.bilibili.com/video/$bvid/"), userAgent = playback.userAgent,
             resumePositionMs = if (resumePositionMs > 0L) resumePositionMs else localResume, autoPlay = autoPlay(), speed = speed,
             durationMs = info?.durationMs ?: 0L,
+            videoCacheKey = cacheKeys.video, audioCacheKey = cacheKeys.audio,
         ))
     }
 

@@ -9,7 +9,12 @@ data class PlaybackSnapshot(
     val phase: PlaybackPhase = PlaybackPhase.Idle, val ready: Boolean = false, val ended: Boolean = false,
     val positionMs: Long = 0, val bufferedMs: Long = 0, val durationMs: Long = 0,
     val speed: Float = 1f, val error: PlaybackFailure? = null,
+    /** 本次打开的视频已有磁盘缓存（回看/预下载过）；null 表示没命中，界面不提示。 */
+    val cacheHit: PlaybackCacheHit? = null,
 )
+
+/** [percent] 为已缓存占整个视频轨的百分比，-1 表示总长未知；[revision] 区分不同次打开。 */
+data class PlaybackCacheHit(val revision: Long, val percent: Int)
 data class PlaybackSource(
     val videoUrl: String, val audioUrl: String? = null,
     val headers: Map<String, String> = emptyMap(), val userAgent: String,
@@ -17,6 +22,8 @@ data class PlaybackSource(
     val mediaKey: String? = null,
     /** 媒体时长，供起播前挡住越界续播位置；0 表示未知。 */
     val durationMs: Long = 0,
+    /** 磁盘缓存键（见 playbackCacheKeys）；null 时由播放层按地址推断。 */
+    val videoCacheKey: String? = null, val audioCacheKey: String? = null,
 )
 
 /** 前台、后台和系统媒体控件共享传输控制，不暴露 Media3 或 Android 类型。 */
