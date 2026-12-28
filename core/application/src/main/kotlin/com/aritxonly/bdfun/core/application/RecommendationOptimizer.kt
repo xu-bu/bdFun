@@ -17,6 +17,8 @@ class RecommendationOptimizer(
     private val owner: () -> Pair<String, Long>, private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val log: (String) -> Unit = {},
+    /** 常开：忽略存储里的开关，启动即启用，设置页不再提供关闭（学习记录仍可清除）。 */
+    private val alwaysOn: Boolean = false,
 ) {
     private val mutable = MutableStateFlow(RecommendationMode())
     val state = mutable.asStateFlow()
@@ -34,12 +36,15 @@ class RecommendationOptimizer(
                 val loaded = withContext(io) { storage.read() }
                 synchronized(this@RecommendationOptimizer) {
                     archive = loaded.copy(accounts = bounded(loaded.accounts))
-                    mutable.value = mutable.value.copy(ready = true, enabled = loaded.enabled,
-                        generation = if (loaded.enabled) mutable.value.generation + 1 else mutable.value.generation)
+                    val enabled = alwaysOn || loaded.enabled
+                    mutable.value = mutable.value.copy(ready = true, enabled = enabled,
+                        generation = if (enabled) mutable.value.generation + 1 else mutable.value.generation)
                 }
             } catch (cancelled: CancellationException) { throw cancelled
             } catch (_: Exception) {
-                mutable.value = RecommendationMode(ready = true, error = "推荐学习记录读取失败，可清除后重试")
+                mutable.value = RecommendationMode(ready = true, enabled = alwaysOn,
+                    generation = if (alwaysOn) mutable.value.generation + 1 else mutable.value.generation,
+                    error = "推荐学习记录读取失败，可清除后重试")
             }
             for (snapshot in writes) {
                 try {
@@ -62,7 +67,7 @@ class RecommendationOptimizer(
         ticket.owner == owner() && ticket.generation == state.value.generation
 
     @Synchronized fun setEnabled(enabled: Boolean) {
-        if (!state.value.ready || state.value.enabled == enabled) return
+        if (!state.value.ready || state.value.enabled == enabled || (alwaysOn && !enabled)) return
         invalidate()
         archive = archive.copy(enabled = enabled)
         mutable.value = mutable.value.copy(enabled = enabled, error = null)

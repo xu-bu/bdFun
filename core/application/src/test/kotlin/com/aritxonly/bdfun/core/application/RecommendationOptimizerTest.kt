@@ -30,6 +30,19 @@ class RecommendationOptimizerTest {
             assertEquals(listOf(video), optimizer.rank(listOf(video), emptyList(), ticket))
         } finally { scope.cancel() }
     }
+    @Test fun alwaysOnStartsEnabledAndCannotBeTurnedOff() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            // 存储里是关闭（旧版本用户关过），常开模式下仍直接启用。
+            val storage = Storage().apply { archive = archive.copy(enabled = false) }
+            val optimizer = RecommendationOptimizer(storage, scope, { "a" to 0L }, { 1000L }, Dispatchers.Unconfined,
+                alwaysOn = true)
+            ready(optimizer)
+            assertTrue(optimizer.state.value.enabled)
+            optimizer.setEnabled(false)
+            assertTrue(optimizer.state.value.enabled)
+        } finally { scope.cancel() }
+    }
     @Test fun clearRejectsOldEventsAndKeepsTheSwitch() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

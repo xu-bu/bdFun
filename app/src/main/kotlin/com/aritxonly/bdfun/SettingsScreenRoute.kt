@@ -71,11 +71,11 @@ private fun openSettingsTelegramGroup(context: ComponentActivity) {
         .onFailure { context.showToast("无法打开链接") }
 }
 
-/** 推荐保持独立存储，启动层仅向索引渲染器提供三项展示扩展。 */
+/** 推荐保持独立存储；推荐优化常开，不再提供开关，只保留清除记录与错误提示两项扩展。 */
 private fun recommendationSettingsExtensions(
     optimizer: com.aritxonly.bdfun.core.application.RecommendationOptimizer,
     notify: (String) -> Unit,
 ): Map<String, @Composable (com.aritxonly.bdfun.core.model.settings.Setting) -> Unit> =
-    listOf("recommendation_toggle", "recommendation_clear", "recommendation_error").associateWith {
+    listOf("recommendation_clear", "recommendation_error").associateWith {
         { entry -> com.aritxonly.bdfun.ui.SettingsRecommendationRow(entry, optimizer, notify) }
     }

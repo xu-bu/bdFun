@@ -22,7 +22,7 @@ internal fun createRecommendationOptimizer(
         val key = if (account.isEmpty()) "" else MessageDigest.getInstance("SHA-256")
             .digest(account.toByteArray()).joinToString("") { "%02x".format(it) }
         key to revision
-    }, log = { com.aritxonly.bdfun.data.LogCollector.record("RECOMMENDATION", it) })
+    }, log = { com.aritxonly.bdfun.data.LogCollector.record("RECOMMENDATION", it) }, alwaysOn = true)
 }
 
 /** 两种排序的兜底快照分开保存，关闭优化不会读到优化后缓存的顺序。 */
