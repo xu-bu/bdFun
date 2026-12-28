@@ -9,14 +9,10 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -48,8 +44,6 @@ class VideoActivity : ComponentActivity() {
     private var orientationListener: android.view.OrientationEventListener? = null
     private var pendingLandscape: Boolean? = null
     private var pendingSince = 0L
-
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /**
      * 系统是否锁定了方向（下拉快捷开关里的「方向锁定」/ 设置里的「自动旋转屏幕」关闭）。
@@ -158,7 +152,7 @@ class VideoActivity : ComponentActivity() {
                 AppGraph.settings.backgroundPlay, playback.active, playback.playback.playWhenReady)) {
             background.startKeepAlive(this)
         }
-        autoPictureInPicture.onBackgrounding(::enterPictureInPictureIfPlaying)
+        autoPictureInPicture.onBackgrounding(pipPlayState::enterIfPlaying)
         super.onPause()
         stopOrientationTracking()
     }
@@ -175,24 +169,16 @@ class VideoActivity : ComponentActivity() {
             finish()
             return
         }
-        if (!enterPictureInPictureIfPlaying()) finish()
+        if (!pipPlayState.enterIfPlaying()) finish()
     }
 
-    /** 正在播放（未暂停、未缓冲、未播完）且允许继续播放时进入画中画；返回是否成功。 */
-    private fun enterPictureInPictureIfPlaying(): Boolean {
-        if (!canEnterVideoPictureInPicture(com.aritxonly.bdfun.ui.BackgroundPlayback.playbackSnapshot)) return false
-        return runCatching {
-            enterPictureInPictureMode(com.aritxonly.bdfun.ui.videoPictureInPictureParams(
-                this, currentlyPlaying(), com.aritxonly.bdfun.ui.pipSourceRect(this)))
-        }.getOrDefault(false)
-    }
-
+    private val pipPlayState = VideoPipPlayState(this)
     private val spaceHandOff = VideoPipSpaceHandOff(this)
     private val autoPictureInPicture = VideoAutoPictureInPicture(this) { pipMode }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        autoPictureInPicture.onUserLeaving(::enterPictureInPictureIfPlaying)
+        autoPictureInPicture.onUserLeaving(pipPlayState::enterIfPlaying)
     }
 
     // 所有 startActivity 最终都走这里：标记为 App 内跳转，避免把「打开相关推荐/空间页」当成离开 App 进小窗。
@@ -210,7 +196,7 @@ class VideoActivity : ComponentActivity() {
     fun openSpaceKeepingVideo(mid: Long): Boolean {
         if (mid <= 0 || isTaskRoot || openedFromVideoPage() || AppGraph.settings.stopOnVideoPageExit) return false
         spaceHandOff.arm(mid, taskId)
-        if (enterPictureInPictureIfPlaying()) return true
+        if (pipPlayState.enterIfPlaying()) return true
         spaceHandOff.cancel()
         return false
     }
@@ -221,13 +207,13 @@ class VideoActivity : ComponentActivity() {
         val pages = AppGraph.pictureInPicturePages
         if (isInPictureInPictureMode) {
             pages.enter(this) { closePictureInPicturePage(removeTask = false) }
-            followPictureInPicturePlayState()
+            pipPlayState.follow()
             spaceHandOff.launchPending()
             return
         }
         spaceHandOff.cancel()
         pageState.pictureInPictureStashed = false
-        pipPlayStateJob?.cancel(); pipPlayStateJob = null
+        pipPlayState.stop()
         pages.exit(this)
         // 离开画中画时页面已 stop：用户点了小窗的关闭（展开回全屏时页面仍是 STARTED）。
         // 关闭小窗应当停止播放并移除小窗所在的独立任务，而不是让它在后台继续响。
@@ -240,26 +226,6 @@ class VideoActivity : ComponentActivity() {
     override fun onPictureInPictureUiStateChanged(pipState: android.app.PictureInPictureUiState) {
         super.onPictureInPictureUiStateChanged(pipState)
         pageState.pictureInPictureStashed = pipMode && pipState.isStashed
-    }
-
-    private var pipPlayStateJob: kotlinx.coroutines.Job? = null
-    private fun currentlyPlaying() = com.aritxonly.bdfun.ui.BackgroundPlayback.state.value.playback.playWhenReady
-
-    /** 小窗里的播放/暂停按钮跟随实际播放状态（在小窗、通知栏或耳机上切换后都要更新图标）。 */
-    private fun followPictureInPicturePlayState() {
-        pipPlayStateJob?.cancel()
-        pipPlayStateJob = lifecycleScope.launch {
-            com.aritxonly.bdfun.ui.BackgroundPlayback.state
-                .map { it.playback.playWhenReady }.distinctUntilChanged()
-                .collect { playing ->
-                    // 进 PiP 后不再传 sourceRectHint：这里拿到的是小窗自身矩形，
-                    // 会覆盖入口矩形，并让系统重入状态随播放/暂停反复变化。
-                    runCatching {
-                        setPictureInPictureParams(
-                            com.aritxonly.bdfun.ui.videoPictureInPictureParams(this@VideoActivity, playing))
-                    }
-                }
-        }
     }
 
     /**

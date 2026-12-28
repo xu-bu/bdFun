@@ -45,28 +45,7 @@ internal class AppContainer(
     val castDeviceRepository: com.aritxonly.bdfun.core.domain.cast.CastDeviceRepository by lazy {
         com.aritxonly.bdfun.infra.cast.AndroidCastDeviceRepository(requireNotNull(context))
     }
-    /** 每次投屏会话创建一个 NVA 长连接客户端；会话结束由 CastSessionController 关闭。 */
-    fun createNvaClient(): com.aritxonly.bdfun.core.application.CastClient =
-        com.aritxonly.bdfun.cast.NvaCastClient(com.aritxonly.bdfun.infra.cast.NvaClient())
-    /** NVA 的 Play 需要 access_key 才能让电视取到高清流与弹幕（TV 端另需登录）。 */
-    val castAccessKey: () -> String = { api.cookieJar.value("access_key") }
-    /** 进程级投屏会话：独立 SupervisorJob，避免页面销毁导致电视收不到 Stop/遥控指令。 */
-    val castSession: com.aritxonly.bdfun.presentation.cast.CastSessionController by lazy {
-        com.aritxonly.bdfun.presentation.cast.CastSessionController(
-            videoRepository = videoRepository,
-            videoPlaybackRepository = videoPlaybackRepository,
-            accessKey = castAccessKey, clientFactory = ::createNvaClient,
-            syncDanmakuConfig = { config -> videoMetadataRepository.syncDanmakuConfig(config) },
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            keepAlive = context?.let { ctx ->
-                val port = com.aritxonly.bdfun.infra.cast.CastKeepAlive(ctx)
-                object : com.aritxonly.bdfun.presentation.cast.CastKeepAlivePort {
-                    override fun acquire() = port.acquire()
-                    override fun release() = port.release()
-                }
-            },
-        )
-    }
+    val castSession: com.aritxonly.bdfun.presentation.cast.CastSessionController by lazy { createCastSession(context) }
     val liveReads by lazy {
         com.aritxonly.bdfun.feature.live.application.LiveReadAccess(
             com.aritxonly.bdfun.infra.bili.BiliLiveRepository(api), loginStatus,
@@ -202,23 +181,7 @@ internal class AppContainer(
         com.aritxonly.bdfun.presentation.pgc.BangumiPageStateHolder(
             com.aritxonly.bdfun.infra.bili.BiliCinemaDiscoverRepository(api))
     }
-    val cinemaRankState by lazy {
-        com.aritxonly.bdfun.feature.pgc.application.BangumiRankStateHolder(
-            com.aritxonly.bdfun.infra.bili.BiliPgcRankRepository(api),
-            indexIds = listOf(2, 5, 3, 7),
-            seasonTypes = listOf(2, 5, 3, 7),
-            mergedTitle = "热门影视榜",
-            sectionSpecs = listOf(
-                com.aritxonly.bdfun.feature.pgc.application.BangumiRankSectionSpec("电影榜", 2),
-                com.aritxonly.bdfun.feature.pgc.application.BangumiRankSectionSpec("动画榜", 2, "动画"),
-                com.aritxonly.bdfun.feature.pgc.application.BangumiRankSectionSpec("喜剧榜", 2, "喜剧"),
-                com.aritxonly.bdfun.feature.pgc.application.BangumiRankSectionSpec("动作榜", 2, "动作"),
-                com.aritxonly.bdfun.feature.pgc.application.BangumiRankSectionSpec("电视剧榜", 5),
-                com.aritxonly.bdfun.feature.pgc.application.BangumiRankSectionSpec("纪录片榜", 3),
-                com.aritxonly.bdfun.feature.pgc.application.BangumiRankSectionSpec("综艺榜", 7),
-            ),
-        )
-    }
+    val cinemaRankState by lazy { createCinemaRankState(api) }
     /** 单榜全量页用：每次进页面建一个，退出即丢，不占进程缓存。 */
     fun bangumiRankBoardState(rankId: Long, oid: String, title: String) =
         com.aritxonly.bdfun.feature.pgc.application.BangumiRankBoardStateHolder(

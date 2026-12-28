@@ -65,9 +65,6 @@ object AppGraph {
     internal val loginStatus get() = checkNotNull(container) { "AppGraph 尚未初始化" }.loginStatus
     internal val castDeviceRepository: com.aritxonly.bdfun.core.domain.cast.CastDeviceRepository
         get() = checkNotNull(container) { "AppGraph 尚未初始化" }.castDeviceRepository
-    internal fun createNvaClient() = checkNotNull(container) { "AppGraph 尚未初始化" }.createNvaClient()
-    internal val castAccessKey: () -> String
-        get() = checkNotNull(container) { "AppGraph 尚未初始化" }.castAccessKey
     internal val videoRepositoryForCast: com.aritxonly.bdfun.core.domain.VideoRepository
         get() = checkNotNull(container) { "AppGraph 尚未初始化" }.videoRepository
     internal val videoActionsRepository: com.aritxonly.bdfun.core.domain.VideoActionsRepository
