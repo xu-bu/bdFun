@@ -125,7 +125,10 @@ internal fun BiliApiContext.saveTvLogin(data: JSONObject) {
     // access_key 也存进同一个 cookie 容器，App 签名和退出登录都走它。
     val accessKey = data.s("access_token")
         .ifBlank { data.optJSONObject("token_info")?.s("access_token").orEmpty() }
-    if (accessKey.isNotBlank()) cookieJar.put("access_key", accessKey)
+    if (accessKey.isNotBlank()) {
+        cookieJar.put("access_key", accessKey)
+        appLoginExpired.value = false
+    }
 }
 
 internal fun BiliApiContext.logout() {

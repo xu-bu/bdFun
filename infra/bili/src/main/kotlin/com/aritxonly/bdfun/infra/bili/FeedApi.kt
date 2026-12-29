@@ -72,9 +72,12 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
     // 首页状态页码从 1 开始；PiliPlus / 上游的推荐刷新索引从 0 开始：下拉刷新发 0，
     // App 端据此带 pull=true，服务端会给一批新的推荐，而不是「第 1 页之后的下一页」。
     val requestIndex = (freshIndex - 1).coerceAtLeast(0)
+    // App 端 access_key 没有（网页扫码登录 / 过期后已清掉）但网页登录还在：用 Web 推荐，它凭 Cookie 认账号，
+    // 比不带账号的 App 推荐更贴近自己；没登录时保持原来的来源。
+    val useWeb = preferWebRecommend(web, cookieJar.value("access_key").isNotBlank(), cookieJar.hasSession)
     var primaryError: Exception? = null
     val primary = try {
-        if (web) webRecommend(requestIndex) else appRecommend(requestIndex)
+        if (useWeb) webRecommend(requestIndex) else appRecommend(requestIndex)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -84,7 +87,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
     if (primary.isNotEmpty()) {
         log(
             "FEED",
-            "source=${if (web) "web" else "app"} count=${primary.size} " +
+            "source=${if (useWeb) "web" else "app"} count=${primary.size} " +
                 "first=${primary.firstOrNull()?.bvid}",
         )
         return@withContext primary
@@ -96,7 +99,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
 
     // Web 推荐失败/为空时用 App 推荐兜底，反之亦然；总比整页空白强。
     val fallback = try {
-        if (web) appRecommend(requestIndex) else webRecommend(requestIndex)
+        if (useWeb) appRecommend(requestIndex) else webRecommend(requestIndex)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -105,7 +108,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
     if (fallback.isNotEmpty()) {
         log(
             "FEED",
-            "source=${if (web) "web->app-fallback" else "app->web-fallback"} " +
+            "source=${if (useWeb) "web->app-fallback" else "app->web-fallback"} " +
                 "count=${fallback.size} first=${fallback.firstOrNull()?.bvid}",
         )
         return@withContext fallback
@@ -134,46 +137,28 @@ internal suspend fun BiliApiContext.webRecommend(freshIndex: Int): List<VideoIte
 
 internal suspend fun BiliApiContext.appRecommend(freshIndex: Int): List<VideoItem> {
     // App 推荐域名是 app.bilibili.com；用 api.bilibili.com 会 404，随后悄悄退回 Web 推荐。
-    // 参数与请求头按 PiliPlus 的 rcmdVideoListApp 补齐：缺 device/fnval/flush 等字段时，
-    // 服务端会走降级推荐池，返回的内容明显更旧更窄。
-    val data = dataRequest(
-        "/x/v2/feed/index",
-        mapOf(
-            "build" to "8430300",
-            "c_locale" to "zh_CN",
-            "channel" to "master",
-            "column" to "2",
-            "device" to "phone",
-            "device_name" to "android",
-            "device_type" to "0",
-            "disable_rcmd" to "0",
-            "flush" to "8",
-            "fnval" to "976",
-            "fnver" to "0",
-            "force_host" to "2",
-            "fourk" to "1",
-            "guidance" to "1",
-            "https_url_req" to "1",
-            "idx" to freshIndex.toString(),
-            "login_event" to "0",
-            "mobi_app" to "android_i",
-            "network" to "wifi",
-            "platform" to "android",
-            "player_net" to "1",
-            "ps" to "12",
-            "pull" to if (freshIndex == 0) "true" else "false",
-            "qn" to "32",
-            "recsys_mode" to "0",
-            "s_locale" to "zh_CN",
-            "splash_id" to "",
-            "statistics" to BILI_APP_STATISTICS,
-            "style" to "2",
-            "voice_balance" to "0",
-        ),
-        base = APP,
-        userAgent = BILI_APP_HD_UA,
-        headers = appRecommendHeaders(),
-    )
+    val params = homeAppParams(freshIndex)
+    // 与上游 / PiliPlus 一致：带扫码登录时保存的 access_key 并做 App 签名，服务端才知道是哪个账号，
+    // 按你的观看记录和关注推荐；没有 access_key（未登录或旧登录）时只签名，行为与原来相同。
+    val sentAccessKey = cookieJar.value("access_key").isNotBlank()
+    signAppParams(params)
+    val data = try {
+        dataRequest(
+            "/x/v2/feed/index",
+            params,
+            base = APP,
+            userAgent = BILI_APP_HD_UA,
+            headers = appRecommendHeaders(),
+        )
+    } catch (failure: BiliException) {
+        // access_key 过期（约半年）：丢掉它并提示重新扫码；本次由 recommend() 退回 Web 推荐，仍按账号推荐。
+        if (sentAccessKey && isAppLoginExpired(failure.code)) {
+            cookieJar.remove("access_key")
+            appLoginExpired.value = true
+            log("ACCOUNT", "app access_key expired code=${failure.code}")
+        }
+        throw failure
+    }
     val mapped = mapAppRecommendations(data, ::cleanHtml)
     log("FEED", "app-raw=${mapped.rawCount} kept=${mapped.items.size}")
     return mapped.items
@@ -232,3 +217,44 @@ internal suspend fun BiliApiContext.ranking(rid: Int = 0): List<VideoItem> = wit
 
 internal fun BiliApiContext.parseFeedVideo(item: JSONObject): VideoItem? =
     readFeedVideo(item)?.let { mapFeedVideo(it, ::cleanHtml) }
+
+/**
+ * App 推荐参数，移植上游：身份统一为 HD 客户端（mobi_app=android_hd、build 9170300、HD 统计串），
+ * 与扫码登录签发 access_key 的客户端一致；缺 device/fnval/flush 等字段时服务端会走降级推荐池。
+ */
+internal fun homeAppParams(freshIndex: Int) = mutableMapOf(
+    "build" to "9170300",
+    "c_locale" to "zh_CN",
+    "channel" to "master",
+    "column" to "2",
+    "device" to "phone",
+    "device_name" to "android",
+    "device_type" to "0",
+    "disable_rcmd" to "0",
+    "flush" to "8",
+    "fnval" to "976",
+    "fnver" to "0",
+    "force_host" to "2",
+    "fourk" to "1",
+    "guidance" to "1",
+    "https_url_req" to "1",
+    "idx" to freshIndex.toString(),
+    "mobi_app" to "android_hd",
+    "network" to "wifi",
+    "platform" to "android",
+    "player_net" to "1",
+    "pull" to if (freshIndex == 0) "true" else "false",
+    "qn" to "32",
+    "recsys_mode" to "0",
+    "s_locale" to "zh_CN",
+    "splash_id" to "",
+    "statistics" to """{"appId":5,"platform":3,"version":"9.17.0","abtest":""}""",
+    "voice_balance" to "0",
+)
+
+/** App 接口说明 access_key 不能用了：-101 账号未登录、-2 Access Key 错误。 */
+internal fun isAppLoginExpired(code: Int): Boolean = code == -101 || code == -2
+
+/** 没有 App 端 access_key 但网页已登录时改用 Web 推荐（凭 Cookie 认账号）。 */
+internal fun preferWebRecommend(web: Boolean, hasAccessKey: Boolean, hasWebSession: Boolean): Boolean =
+    web || (!hasAccessKey && hasWebSession)

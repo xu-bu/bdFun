@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         AppGraph.ensure(applicationContext)
         incomingLinks = AppGraph.incomingVideoLinks()
+        promptWhenAppLoginExpires()
         settings = AppGraph.settings
         // 默认保留玻璃录制的 60Hz 预算；0 表示由系统自行选择。
         lifecycleScope.launch {

@@ -26,6 +26,9 @@ import com.aritxonly.bdfun.core.model.library.*
 /** 迁移期兼容门面；业务实现位于各网络分片。 */
 open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -> Unit, cdnResolver: (String) -> CdnService) : FeedSource {
     internal val api = BiliApiContext(context, debug, log, cdnResolver)
+    /** App 端登录过期（需重新扫码）；提示过一次后调 [acknowledgeAppLoginExpired] 复位。 */
+    val appLoginExpired: kotlinx.coroutines.flow.StateFlow<Boolean> get() = api.appLoginExpired
+    fun acknowledgeAppLoginExpired() { api.appLoginExpired.value = false }
     val webSocketClient get() = api.webSocketClient
     val cookieJar get() = api.cookieJar
     /** 播放器拉流用的 Cookie 头（直播 CDN 需要）。 */

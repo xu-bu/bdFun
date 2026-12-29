@@ -72,6 +72,12 @@ internal class BiliApiContext(
     internal val appContext: Context = context.applicationContext
     val cookieJar = BiliCookieJar(context)
 
+    /**
+     * App 端登录（扫码时拿到的 access_key）已过期：App 接口返回「未登录」/「Access Key 错误」时置位，
+     * 界面据此提示重新扫码；重新登录拿到新 access_key 时清除。
+     */
+    val appLoginExpired = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     internal val client = HttpClients.base.newBuilder()
         .cookieJar(cookieJar)
         .build()
