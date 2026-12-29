@@ -11,6 +11,8 @@ class VideoDetailLoadPorts(
     val downloads: () -> DownloadQueueStateHolder,
     val settings: PlaybackSettings,
     val log: (String, String) -> Unit,
+    /** true：本地有下载也走在线加载（缓存页「详情」按普通视频打开）。 */
+    val preferOnline: () -> Boolean = { false },
 )
 
 class VideoDetailStatePorts(

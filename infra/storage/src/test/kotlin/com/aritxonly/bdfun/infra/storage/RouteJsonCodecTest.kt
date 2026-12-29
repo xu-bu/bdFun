@@ -78,7 +78,7 @@ class RouteJsonCodecTest {
         assertEquals(route, RouteJsonCodec().decode(codec.encode(route)))
     }
     @Test fun noAutoPlayFlagSurvivesAndDefaultsToAutoPlay() {
-        val held = Route.Video("BVcache", autoPlay = false)
+        val held = Route.Video("BVcache", autoPlay = false, preferOnline = true)
         assertEquals(held, RouteJsonCodec().decode(RouteJsonCodec().encode(held)))
         // 旧版本写的路由没有这个字段：照常自动播放。
         val legacy = RouteJsonCodec().encode(Route.Video("BVold")).replace(",\"autoPlay\":true", "")

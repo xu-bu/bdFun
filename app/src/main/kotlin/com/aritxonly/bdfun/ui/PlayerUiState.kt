@@ -29,6 +29,8 @@ internal class VideoPagePresentationState(
      * 用户按过播放后由 [releaseAutoPlayHold] 解除，之后换集/清晰度照常按设置。
      */
     var holdFirstAutoPlay = false
+    /** 本地有下载也按在线视频加载（缓存页「详情」）；整个页面有效。 */
+    var preferOnline = false
     /** 已按「先不播放」准备过播放源；在这之前看到的播放状态可能是上一个页面残留的。 */
     var heldSourcePrepared = false
         private set

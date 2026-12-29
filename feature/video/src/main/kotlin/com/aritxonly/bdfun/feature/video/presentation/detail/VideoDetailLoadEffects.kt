@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import kotlinx.coroutines.launch
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.aritxonly.bdfun.core.model.video.VideoDetail
@@ -20,7 +22,8 @@ fun LoadInitialVideo(
     LaunchedEffect(video.bvid) {
         ui.metaReady.value = false
         // 离线缓存优先：直接从本地视频轨 + 音轨起播，不再请求播放地址。
-        val offline = ports.downloads().findPlayable(video.bvid, video.cid)
+        // 缓存页「详情」要按普通在线视频打开（在线播放、最新弹幕、相关推荐），不走本地文件。
+        val offline = if (ports.preferOnline()) null else ports.downloads().findPlayable(video.bvid, video.cid)
         if (offline != null) {
             val offlinePlay = ports.downloads().playInfo(offline)
             ports.log(
@@ -32,6 +35,8 @@ fun LoadInitialVideo(
             val savedDanmaku = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ports.downloads().danmaku(offline) }
             detailController.restore(ports.downloads().detail(offline), offlinePlay, savedDanmaku.orEmpty(), emptyList())
             selectionController.restoreCid(offline.cid, video.cid)
+            // 离线缓存没存相关推荐：与普通打开一样联网补上（与弹幕并行）；没网保持空，不影响离线播放。
+            launch { loadOfflineRelated(video.bvid, readCache, detailController) }
             if (savedDanmaku == null) detailController.reloadDanmaku(offline.cid, offline.durationSec)
             // 有网就换成最新弹幕并写回缓存；没网请求失败，继续用缓存时保存的弹幕。
             else detailController.refreshDanmaku(offline.cid, offline.durationSec)?.let { fresh ->
@@ -162,4 +167,16 @@ fun BindVideoPageMetadata(
         if (ui.favSheet.value && !interactionController.state.value.favoritesLoaded) interactionController.loadFavorites()
     }
 
+}
+
+/** 已下载视频的相关推荐：先用进程内缓存，没有再请求；拿到后写回缓存，相关推荐来回切换不重复请求。 */
+private suspend fun loadOfflineRelated(
+    bvid: String,
+    readCache: com.aritxonly.bdfun.feature.video.application.VideoReadCacheScope,
+    detailController: com.aritxonly.bdfun.feature.video.application.VideoDetailStateHolder,
+) {
+    val related = readCache.related(bvid)?.takeIf { it.isNotEmpty() } ?: detailController.fetchRelated(bvid)
+    if (related.isEmpty()) return
+    readCache.putRelated(bvid, related)
+    detailController.restoreRelated(related)
 }

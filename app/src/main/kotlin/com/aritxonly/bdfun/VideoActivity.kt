@@ -337,6 +337,7 @@ class VideoActivity : ComponentActivity() {
             return
         }
         pageState.holdFirstAutoPlay = route?.autoPlay == false
+        pageState.preferOnline = route?.preferOnline == true
         if (pageState.holdFirstAutoPlay) lifecycleScope.launch {
             // 用户按了播放（播放意图变为 true）才解除，之后换集/清晰度恢复按设置自动播放。
             com.aritxonly.bdfun.ui.BackgroundPlayback.state.first { pageState.heldSourcePrepared && it.playback.playWhenReady }

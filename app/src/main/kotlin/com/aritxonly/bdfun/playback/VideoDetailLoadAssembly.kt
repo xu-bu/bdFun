@@ -12,5 +12,5 @@ internal fun rememberVideoDetailStatePorts(): VideoDetailStatePorts {
 @Composable
 internal fun rememberVideoDetailLoadPorts(): VideoDetailLoadPorts {
     val page = LocalVideoPageState.current
-    return VideoDetailLoadPorts({ page.dependencies.downloads }, page.settings, page.dependencies.log)
+    return VideoDetailLoadPorts({ page.dependencies.downloads }, page.settings, page.dependencies.log, { page.preferOnline })
 }

@@ -13,6 +13,8 @@ sealed interface Route {
         val commentRoot: Long = 0, val commentTarget: Long = 0, val seekMs: Long = 0,
         /** false：打开后先不播放（缓存页「详情」只看简介/评论），之后换集/清晰度照常按设置自动播放。 */
         val autoPlay: Boolean = true,
+        /** true：即使本地有下载也按普通在线视频打开（缓存页「详情」：在线详情、推荐与最新弹幕）。 */
+        val preferOnline: Boolean = false,
     ) : Route
     data class Space(val mid: Long) : Route
     data class Feed(val id: String, val snapshot: FeedItem? = null) : Route

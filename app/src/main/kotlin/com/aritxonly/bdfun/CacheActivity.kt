@@ -28,7 +28,7 @@ class CacheActivity : ComponentActivity() {
                 CacheScreen(
                     queue = AppGraph.videoCache,
                     onOpen = { navigateToVideo(this@CacheActivity, it) },
-                    onOpenDetail = { bvid -> navigateToVideoByBvid(this@CacheActivity, bvid, autoPlay = false) },
+                    onOpenDetail = { bvid -> navigateToVideoByBvid(this@CacheActivity, bvid, autoPlay = false, preferOnline = true) },
                 )
             }
         }
