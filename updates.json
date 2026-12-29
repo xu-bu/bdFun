@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "vpreview-7.42",
+      "name": "preview-7.42",
+      "code": 742,
+      "notes": "- 新增 缓存页详情按普通在线视频打开，已下载视频也补相关推荐",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/vpreview-7.42",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/vpreview-7.42/bdFun-vpreview-7.42.apk",
+      "prerelease": true
+    },
+    {
       "tag": "vpreview-7.41",
       "name": "preview-7.41",
       "code": 741,
