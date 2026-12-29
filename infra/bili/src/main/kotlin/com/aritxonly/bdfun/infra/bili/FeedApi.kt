@@ -69,9 +69,12 @@ import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import com.aritxonly.bdfun.infra.bili.biliQualityLabel as qualityLabel
 
 internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean = true): List<VideoItem> = withContext(Dispatchers.IO) {
+    // 首页状态页码从 1 开始；PiliPlus / 上游的推荐刷新索引从 0 开始：下拉刷新发 0，
+    // App 端据此带 pull=true，服务端会给一批新的推荐，而不是「第 1 页之后的下一页」。
+    val requestIndex = (freshIndex - 1).coerceAtLeast(0)
     var primaryError: Exception? = null
     val primary = try {
-        if (web) webRecommend(freshIndex) else appRecommend(freshIndex)
+        if (web) webRecommend(requestIndex) else appRecommend(requestIndex)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -93,7 +96,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
 
     // Web 推荐失败/为空时用 App 推荐兜底，反之亦然；总比整页空白强。
     val fallback = try {
-        if (web) appRecommend(freshIndex) else webRecommend(freshIndex)
+        if (web) appRecommend(requestIndex) else webRecommend(requestIndex)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -114,17 +117,15 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
 internal suspend fun BiliApiContext.webRecommend(freshIndex: Int): List<VideoItem> {
     val data = dataRequest(
         "/x/web-interface/wbi/index/top/feed/rcmd",
+        // 与上游一致：brush 跟随刷新索引（原来固定 0，每次刷新都像在翻同一页），每次取 20 个。
         mapOf(
-            "web_location" to "1430650",
-            "y_num" to "5",
+            "version" to "1",
             "fresh_type" to "4",
             "feed_version" to "V8",
-            "fresh_idx_1h" to freshIndex.toString(),
-            "fetch_row" to "1",
             "fresh_idx" to freshIndex.toString(),
-            "brush" to "0",
+            "brush" to freshIndex.toString(),
             "homepage_ver" to "1",
-            "ps" to "12",
+            "ps" to "20",
         ),
         signed = true,
     )

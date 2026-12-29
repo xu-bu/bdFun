@@ -18,6 +18,9 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 
 @Composable
 fun HomeScreen(state: HomeFeedState, onOpenVideo: (VideoItem) -> Unit, cardStyle: Int = 0, host: HomePresentationHost, interactive: Boolean = true) {
+    // 手机每次刷新约一屏（普通卡片 10 个、大卡片 5 个），其余留给下一次下拉；平板/展开态不限（与上游一致）。
+    val phone = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+    androidx.compose.runtime.SideEffect { state.limitRefresh(if (!phone) Int.MAX_VALUE else if (cardStyle == 1) 5 else 10) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val ui = remember { HomePresentationStateHolder() }

@@ -67,6 +67,21 @@ class HomeFeedStateHolderTest {
         assertEquals(1L, state.state.value.scrollRevision)
         assertFalse(state.state.value.refreshing)
     }
+    @Test fun phoneRefreshConsumesRemainingRowsBeforeRequestingAgain() = runBlocking {
+        // 上游同名测试：一批 20 个先上屏 10 个，下一次刷新直接用剩下的 10 个，不再发请求。
+        val feed = Feed().apply { load = { Outcome.Success((1..20).map { item("v$it") }) } }
+        val state = HomeFeedStateHolder(feed, videoRepository).apply { refreshLimit = 10 }
+        state.ensureLoaded()
+        assertEquals(10, state.state.value.videos.size)
+        val refresh = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
+        assertTrue(state.state.value.refreshing)
+        assertEquals(10, state.state.value.videos.size)
+        refresh.join()
+        assertFalse(state.state.value.refreshing)
+        assertEquals(20, state.state.value.videos.size)
+        assertEquals("v11", state.state.value.videos.first().bvid)
+        assertEquals(listOf(1), feed.requests)
+    }
     @Test fun paginationDeduplicatesAndRawEmptyPageEnds() = runBlocking {
         val feed = Feed().apply { load = { page -> Outcome.Success(when (page) {
             1 -> listOf(item("a"), item("b")); 2 -> listOf(item("b"), item("c")); else -> emptyList()

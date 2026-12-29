@@ -19,6 +19,8 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
     internal fun exposureTicket() = controller.exposureTicket()
     internal fun expose(video: VideoItem, ticket: com.aritxonly.bdfun.core.application.RecommendationTicket) = controller.expose(video, ticket)
     internal fun open(video: VideoItem) = controller.open(video)
+    /** 每次刷新/首屏最多上屏几个；多出来的留给下一次刷新。 */
+    internal fun limitRefresh(limit: Int) { controller.refreshLimit = limit }
     private var observed by mutableStateOf(controller.state.value)
     var pullFraction by mutableFloatStateOf(0f)
     var pullOffsetDp by mutableFloatStateOf(0f)
