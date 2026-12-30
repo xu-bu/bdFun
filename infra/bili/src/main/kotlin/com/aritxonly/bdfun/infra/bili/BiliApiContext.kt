@@ -127,6 +127,9 @@ internal class BiliApiContext(
     internal val backgroundScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + Dispatchers.IO,
     )
+    /** 「从旧到新」翻页时各 UP 主的投稿总页数：mid -> 页数；每次从第一页开始时刷新。 */
+    internal val spaceVideoPages = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+
     /** 历史记录补播放量/弹幕数的缓存：bvid -> (play, danmaku)，最多 300 条。 */
     internal val videoStatCache = object : LinkedHashMap<String, Pair<Long, Long>>(300, 0.75f, true) {
         override fun removeEldestEntry(

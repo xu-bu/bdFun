@@ -76,6 +76,8 @@ internal class SpaceStateHolder(
     suspend fun load(isSelf: Boolean, loggedIn: Boolean) {
         if (!active || bootstrapping) return
         bootstrapping = true
+        val videoOrder = mutable.value.videoOrder
+        val videoRevision = mutable.value.videos.revision
         mutable.update { it.copy(profile = it.profile.copy(loading = it.profile.space == null, error = null)) }
         try {
             coroutineScope {
@@ -83,7 +85,7 @@ internal class SpaceStateHolder(
                 val seasons = async { requestCurrent { repository.seasons(mid) } }
                 val dynamics = async { requestCurrent { repository.dynamics(mid, "") } }
                 val relation = async { if (!isSelf && loggedIn) requestCurrent { repository.relation(mid) } else null }
-                val videos = async { requestCurrent { repository.videos(mid, 1, mutable.value.videoOrder) } }
+                val videos = async { requestCurrent { repository.videos(mid, 1, videoOrder) } }
                 val fetched = profile.awaitCurrent()
                 mutable.update { current -> current.copy(profile = when (fetched) {
                     is Outcome.Success -> current.profile.copy(space = fetched.value, settled = true)
@@ -103,10 +105,11 @@ internal class SpaceStateHolder(
                 })) }
                 val fallback = videos.awaitCurrent()
                 // 空间聚合接口带的投稿只按最新排序；记住了别的排序时改用按该排序单独请求的第一页。
-                val included = if (mutable.value.videoOrder != 0) emptyList()
+                val included = if (videoOrder != 0) emptyList()
                     else (fetched as? Outcome.Success)?.value?.videos.orEmpty()
                 val first = if (included.isNotEmpty()) included else (fallback as? Outcome.Success)?.value.orEmpty()
-                mutable.update { it.copy(videos = it.videos.copy(items = first, page = 1, loaded = true,
+                // 首屏加载期间用户切了排序：列表已重置并另行加载，这份旧排序的结果作废。
+                mutable.update { if (it.videos.revision != videoRevision) it else it.copy(videos = it.videos.copy(items = first, page = 1, loaded = true,
                     end = if (included.isNotEmpty()) first.size < 30 else first.isEmpty(),
                     error = (fallback as? Outcome.Failure)?.error?.messageOr("投稿加载失败"))) }
             }
@@ -125,7 +128,8 @@ internal class SpaceStateHolder(
         orderMemory?.write(mid, order)
         mutable.update { it.copy(
             videoOrder = order,
-            videos = SpaceContentState(revision = it.videos.revision + 1),
+            // 页码归零：重置后若由滚动先触发翻页，也从第一页开始，不会跳过第一页。
+            videos = SpaceContentState(page = 0, revision = it.videos.revision + 1),
         ) }
     }
     suspend fun loadArticles(page: Int) = loadContent(page, { it.articles }, { state, content -> state.copy(articles = content) },
@@ -161,13 +165,16 @@ internal class SpaceStateHolder(
         mutable.update { set(it, get(it).copy(loading = true, error = null)) }
         try {
             val result = requestCurrent { request() }
-            mutable.update { current -> set(current, when (result) {
+            // revision 变了说明列表已按新排序重置，迟到的旧结果不能写入，也不能结束新请求的加载状态。
+            mutable.update { current -> if (get(current).revision != initial.revision) current else set(current, when (result) {
                 is Outcome.Success -> get(current).copy(items = if (page <= 1) result.value
                     else (get(current).items + result.value).distinctBy(key), page = page,
                     end = result.value.isEmpty(), loaded = true)
                 is Outcome.Failure -> get(current).copy(error = result.error.messageOr("加载失败"), end = true)
             }) }
-        } finally { if (!closed) mutable.update { set(it, get(it).copy(loading = false)) } }
+        } finally { if (!closed) mutable.update {
+            if (get(it).revision != initial.revision) it else set(it, get(it).copy(loading = false))
+        } }
     }
 
     suspend fun loadMoreFeeds() {

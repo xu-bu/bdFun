@@ -206,6 +206,46 @@ class SpaceStateHolderTest {
         assertEquals(0, SpaceStateHolder(3, Fake(), orderMemory = orders).state.value.videoOrder)
     }
 
+    @Test fun switchingOrderRequestsAgainAndIgnoresTheLateOldOrderResult() = runBlocking {
+        val source = Fake(); val holder = SpaceStateHolder(1, source)
+        val gate = CompletableDeferred<Unit>()
+        source.videosGate = gate; source.videos = listOf(video(9))
+        val old = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadVideos(1) }
+        holder.setVideoOrder(2)
+        val newGate = CompletableDeferred<Unit>()
+        source.videosGate = newGate
+        val next = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadVideos(1) }
+        assertEquals(listOf(0, 2), source.videoOrders)
+        gate.complete(Unit); old.join()
+        assertTrue(holder.state.value.videos.items.isEmpty())
+        assertTrue(holder.state.value.videos.loading)
+        source.videos = listOf(video(1)); newGate.complete(Unit); next.join()
+        assertEquals(listOf(video(1)), holder.state.value.videos.items)
+        assertFalse(holder.state.value.videos.loading)
+    }
+
+    @Test fun pagingRightAfterSwitchingOrderStartsFromTheFirstPage() = runBlocking {
+        val source = Fake().apply { videos = listOf(video(1)) }
+        val holder = SpaceStateHolder(1, source)
+        holder.loadVideos(1); holder.loadVideos(2)
+        assertEquals(SpacePageRequest.Videos(3), holder.nextPage(2, 0))
+        holder.setVideoOrder(2)
+        assertEquals(SpacePageRequest.Videos(1), holder.nextPage(2, 0))
+    }
+
+    @Test fun orderChangedDuringBootstrapIsNotOverwrittenByTheFirstScreen() = runBlocking {
+        val source = Fake(); val holder = SpaceStateHolder(1, source)
+        val gate = CompletableDeferred<Unit>(); source.videosGate = gate
+        source.videos = listOf(video(9))
+        val boot = launch(start = CoroutineStart.UNDISPATCHED) { holder.load(false, false) }
+        yield()
+        assertEquals(listOf(0), source.videoOrders)
+        holder.setVideoOrder(2)
+        source.videosGate = null; source.videos = listOf(video(1)); holder.loadVideos(1)
+        source.videos = listOf(video(9)); gate.complete(Unit); boot.join()
+        assertEquals(listOf(video(1)), holder.state.value.videos.items)
+    }
+
     @Test fun bootstrapFallsBackToSeparateVideoFeedAndResolvesMutualFollow() = runBlocking {
         val source = Fake(); source.videos = listOf(video(1)); source.relation = 6
         val holder = SpaceStateHolder(1, source); holder.load(false, true)

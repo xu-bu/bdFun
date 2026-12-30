@@ -65,20 +65,39 @@ import com.aritxonly.bdfun.infra.bili.biliQualityLabel as qualityLabel
 
 /**
  * 投稿列表。order：0 从新到旧 / 1 播放最多 / 2 从旧到新。
- * B 站 arc/search 只支持 pubdate(降序)、click、stow，没有升序；
- * 从旧到新用 pubdate 取「倒数第 page 页」再页内反转来近似全局升序。
+ * B 站 arc/search 只支持 pubdate(降序)、click、stow，没有升序；从旧到新见 [oldestFirstPage]。
  */
 internal suspend fun BiliApiContext.spaceVideos(mid: Long, page: Int, order: Int = 0): List<VideoItem> = withContext(Dispatchers.IO) {
-    val apiOrder = if (order == 1) "click" else "pubdate"
-    if (order != 2) return@withContext spaceVideosPage(mid, page, apiOrder).first
-    // 升序：第一次请求拿总页数，再取倒数对应页并反转。
-    val probe = spaceVideosPage(mid, 1, apiOrder)
-    val totalPages = probe.second.coerceAtLeast(1)
-    val target = totalPages - page + 1
-    if (target < 1) return@withContext emptyList()
-    val items = if (page == 1) probe.first else spaceVideosPage(mid, target, apiOrder).first
-    items.asReversed()
+    if (order != 2) return@withContext spaceVideosPage(mid, page, if (order == 1) "click" else "pubdate").first
+    oldestFirstPage(page, spaceVideoPages[mid].takeIf { page > 1 }, { spaceVideoPages[mid] = it }) { target ->
+        spaceVideosPage(mid, target, "pubdate")
+    }
 }
+
+/**
+ * 用只有降序的分页接口拼出全部历史的升序：升序第 page 页 = 倒数第 page 页反转。
+ * 总页数未知（[knownPages] 为空）时先取一次第 1 页得到，之后翻页沿用，不必每页多发一次请求。
+ */
+internal suspend fun <T> oldestFirstPage(
+    page: Int, knownPages: Int?, remember: (Int) -> Unit, fetch: suspend (Int) -> Pair<List<T>, Int>,
+): List<T> {
+    val newest = if (knownPages == null) fetch(1) else null
+    val pages = knownPages ?: newest!!.second.coerceAtLeast(1).also(remember)
+    val target = pages - page + 1
+    if (target < 1) return emptyList()
+    // 只有一页时第 1 页就是最早的一页，不重复请求。
+    val items = if (target == 1 && newest != null) newest.first else fetch(target).first
+    return items.asReversed()
+}
+
+/** 总页数。接口的 page 只有 pn / ps / count，没有现成的总页数字段。 */
+internal fun spaceVideoPageCount(page: org.json.JSONObject?): Int {
+    val count = page?.optInt("count", 0) ?: 0
+    val size = page?.optInt("ps", 0)?.takeIf { it > 0 } ?: SPACE_VIDEO_PAGE_SIZE
+    return (count + size - 1) / size
+}
+
+private const val SPACE_VIDEO_PAGE_SIZE = 30
 
 /** 取一页投稿，返回 (条目, 总页数)。 */
 private suspend fun BiliApiContext.spaceVideosPage(mid: Long, page: Int, apiOrder: String): Pair<List<VideoItem>, Int> =
@@ -88,7 +107,7 @@ private suspend fun BiliApiContext.spaceVideosPage(mid: Long, page: Int, apiOrde
             mapOf(
                 "mid" to mid.toString(),
                 "pn" to page.toString(),
-                "ps" to "30",
+                "ps" to SPACE_VIDEO_PAGE_SIZE.toString(),
                 "order" to apiOrder,
                 "web_location" to "1550101",
                 "dm_img_list" to "[]",
@@ -100,8 +119,7 @@ private suspend fun BiliApiContext.spaceVideosPage(mid: Long, page: Int, apiOrde
             referer = "https://space.bilibili.com/$mid",
         )
         val items = mapSpaceVideos(data, this@spaceVideosPage::parseSpaceVideo)
-        val pages = data.optJSONObject("page")?.optInt("pages", 0) ?: 0
-        items to pages
+        items to spaceVideoPageCount(data.optJSONObject("page"))
     }.getOrDefault(emptyList<VideoItem>() to 0)
 
 /** 空间图文投稿。 */
