@@ -25,6 +25,12 @@ class VideoOrientationPolicyTest {
         assertNull(fullscreenAfterVideoRotation(false, 393, true, portraitFullscreen = true))
         assertNull(fullscreenAfterVideoRotation(false, 840, false, portraitFullscreen = true))
     }
+    @Test fun openingStraightIntoFullscreenSurvivesTheInitialPortraitWindow() {
+        // 缓存页打开时窗口还是竖屏，等它转到横屏前不能退出全屏；转过去之后竖回来照常退出。
+        assertNull(fullscreenAfterVideoRotation(false, 393, true, openingFullscreen = true))
+        assertEquals(true, fullscreenAfterVideoRotation(true, 393, true))
+        assertEquals(false, fullscreenAfterVideoRotation(false, 393, true))
+    }
     @Test fun portraitVideoMeansNarrowerThanTall() {
         assertTrue(isPortraitVideo(1080, 1920))
         assertFalse(isPortraitVideo(1920, 1080))

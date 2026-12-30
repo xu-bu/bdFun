@@ -85,6 +85,14 @@ class RouteJsonCodecTest {
         assertEquals(true, (RouteJsonCodec().decode(legacy) as Route.Video).autoPlay)
     }
 
+    @Test fun startFullscreenFlagSurvivesAndDefaultsToNormalPage() {
+        val route = Route.Video("BVcache", startFullscreen = true)
+        assertEquals(route, RouteJsonCodec().decode(RouteJsonCodec().encode(route)))
+        // 旧版本写的路由没有这个字段：照常打开视频页。
+        val legacy = RouteJsonCodec().encode(route).replace(",\"startFullscreen\":true", "")
+        assertEquals(false, (RouteJsonCodec().decode(legacy) as Route.Video).startFullscreen)
+    }
+
     @Test fun nestedForwardAndAllFeedMetadataSurviveRoundTrip() {
         val forwarded = dynamic.copy(id = "forward", attachments = dynamic.attachments.copy(orig = dynamic))
         val route = Route.Feed(forwarded.id, forwarded)

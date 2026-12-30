@@ -32,7 +32,7 @@ fun rememberVideoScreenStateHolders(request: VideoScreenRequest, ports: VideoDet
         VideoPlaybackSelectionStateHolder(video.bvid, video.cid, request.defaultQuality,
             if (explicit > 0L) explicit else local)
     }
-    val ui = remember { VideoDetailUiStateHolder() }
+    val ui = remember { VideoDetailUiStateHolder(ports.consumeStartFullscreen()) }
     val interaction = remember(video.bvid) { ports.controllers.interaction() }
     val metadata = remember(video.bvid) { ports.controllers.metadata() }
     val description = remember { VideoDescriptionStateHolder() }

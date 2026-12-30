@@ -199,7 +199,7 @@ private fun HomeSectionContent(
 private fun MainCacheTab(context: android.content.Context) {
     CacheScreen(
         queue = AppGraph.videoCache,
-        onOpen = { navigateToVideo(context, it) },
+        onOpen = { navigateToVideo(context, it, startFullscreen = true) },
         onOpenDetail = { bvid -> navigateToVideoByBvid(context, bvid) },
         // 悬浮底栏盖在列表上，给最后一项留出可滚动到的空间。
         modifier = Modifier.padding(bottom = 96.dp),

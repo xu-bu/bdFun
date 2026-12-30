@@ -60,6 +60,7 @@ internal fun CacheEntryRow(
                             context = context,
                             video = queue.video(entry),
                             radiusPx = cacheRadiusPx,
+                            startFullscreen = true,
                         ) { onOpen(queue.video(entry)) }
                     }
                 },

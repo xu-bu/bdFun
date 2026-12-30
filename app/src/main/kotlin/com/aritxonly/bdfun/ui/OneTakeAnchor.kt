@@ -44,10 +44,11 @@ class OneTakeAnchor internal constructor() {
         video: VideoItem,
         radiusPx: Float,
         backgroundColor: Int = 0,
+        startFullscreen: Boolean = false,
         fallback: () -> Unit,
     ) {
         val color = if (backgroundColor != 0) backgroundColor else this.backgroundColor
-        TeakOneTake.openVideo(context, video, rect, radiusPx, color, fallback)
+        TeakOneTake.openVideo(context, video, rect, radiusPx, color, startFullscreen, fallback)
     }
 
     /** 从整张动态卡片放大到动态详情。 */

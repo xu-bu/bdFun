@@ -89,10 +89,10 @@ fun navigateToFeed(context: Context, dynamic: com.aritxonly.bdfun.data.FeedItem)
     context.startActivity(createRouteIntent(context, Route.Feed(dynamic.id, dynamic)))
 }
 
-fun navigateToVideo(context: Context, video: VideoItem, fromVideoPage: Boolean = false) {
+fun navigateToVideo(context: Context, video: VideoItem, fromVideoPage: Boolean = false, startFullscreen: Boolean = false) {
     context.teakTapHaptic()
     context.startActivity(createRouteIntent(context,
-        Route.Video(video.bvid, video.aid, video, fromVideoPage)))
+        Route.Video(video.bvid, video.aid, video, fromVideoPage, startFullscreen = startFullscreen)))
 }
 
 /**

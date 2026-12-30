@@ -338,6 +338,8 @@ class VideoActivity : ComponentActivity() {
         }
         pageState.holdFirstAutoPlay = route?.autoPlay == false
         pageState.preferOnline = route?.preferOnline == true
+        // 系统重建页面时不再强制全屏，避免覆盖用户已经退出全屏的选择。
+        pageState.startFullscreen = route?.startFullscreen == true && savedInstanceState == null
         if (pageState.holdFirstAutoPlay) lifecycleScope.launch {
             // 用户按了播放（播放意图变为 true）才解除，之后换集/清晰度恢复按设置自动播放。
             com.aritxonly.bdfun.ui.BackgroundPlayback.state.first { pageState.heldSourcePrepared && it.playback.playWhenReady }

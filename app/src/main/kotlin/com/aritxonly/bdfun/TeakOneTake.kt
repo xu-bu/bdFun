@@ -47,6 +47,7 @@ object TeakOneTake {
      * 用系统动画打开视频页。
      * @param anchor 卡片在**屏幕坐标系**里的矩形（px）
      * @param radiusPx 卡片圆角（px）
+     * @param startFullscreen 打开后直接横屏全屏
      * @param fallback 拿不到条件时退回普通跳转
      */
     @JvmStatic
@@ -56,12 +57,13 @@ object TeakOneTake {
         anchor: Rect?,
         radiusPx: Float,
         foregroundColor: Int = 0,
+        startFullscreen: Boolean = false,
         fallback: () -> Unit,
     ) {
         openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity, opts ->
             val intent = createRouteIntent(activity,
                 com.aritxonly.bdfun.core.navigation.Route.Video(video.bvid, video.aid, video,
-                    fromVideoPage = activity is VideoActivity))
+                    fromVideoPage = activity is VideoActivity, startFullscreen = startFullscreen))
             val options = opts.toBundle()
             trace(
                 "launch mode=route-intent source=${activity.javaClass.simpleName} target=VideoActivity " +

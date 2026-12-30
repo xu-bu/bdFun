@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 internal fun rememberVideoDetailStatePorts(): VideoDetailStatePorts {
     val page = LocalVideoPageState.current
     return VideoDetailStatePorts(page.dependencies.controllers, page.readCache,
-        page.dependencies.progress, page.settings)
+        page.dependencies.progress, page.settings, page::consumeStartFullscreen)
 }
 
 @Composable

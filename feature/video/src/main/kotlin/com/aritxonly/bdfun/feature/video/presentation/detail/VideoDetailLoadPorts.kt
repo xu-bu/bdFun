@@ -20,4 +20,6 @@ class VideoDetailStatePorts(
     val readCache: VideoReadCacheScope,
     val progress: PlaybackProgressRepository,
     val settings: PlaybackSettings,
+    /** 打开后是否直接全屏；只在页面第一次建立状态时生效。 */
+    val consumeStartFullscreen: () -> Boolean = { false },
 )

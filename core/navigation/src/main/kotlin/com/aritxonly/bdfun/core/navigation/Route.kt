@@ -15,6 +15,8 @@ sealed interface Route {
         val autoPlay: Boolean = true,
         /** true：即使本地有下载也按普通在线视频打开（缓存页「详情」：在线详情、推荐与最新弹幕）。 */
         val preferOnline: Boolean = false,
+        /** true：打开后直接横屏全屏播放（缓存页点已下载视频）；退出全屏后是普通视频页。 */
+        val startFullscreen: Boolean = false,
     ) : Route
     data class Space(val mid: Long) : Route
     data class Feed(val id: String, val snapshot: FeedItem? = null) : Route
