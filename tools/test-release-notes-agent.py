@@ -39,14 +39,20 @@ class ReleaseNotesTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, '没有提交'):
                 agent.generate()
 
-    def test_next_preview_increments_and_carries(self):
-        self.assertEqual('preview-7.5', resolver.resolve('', ['vpreview-7.4', 'vpreview-6.9']))
-        self.assertEqual('preview-8.0', resolver.resolve('', ['vpreview-7.99']))
-        self.assertEqual('preview-0.1', resolver.resolve('', []))
-        self.assertEqual('1.2.3', resolver.resolve('1.2.3', ['vpreview-7.4']))
+    def test_first_stable_is_1_0_0_even_after_previews(self):
+        self.assertEqual('1.0.0', resolver.resolve('', []))
+        self.assertEqual('1.0.0', resolver.resolve('', ['vpreview-7.44', 'vpreview-7.99']))
 
-    def test_auto_version_skips_existing_tag(self):
-        self.assertEqual('preview-7.6', resolver.resolve('', ['vpreview-7.4', 'vpreview-7.5']))
+    def test_next_stable_increments_and_carries(self):
+        self.assertEqual('1.0.1', resolver.resolve('', ['v1.0.0', 'vpreview-7.44']))
+        # 按数值比较，不按字符串：1.0.10 比 1.0.9 新。
+        self.assertEqual('1.0.11', resolver.resolve('', ['v1.0.9', 'v1.0.10']))
+        self.assertEqual('1.1.0', resolver.resolve('', ['v1.0.99']))
+        self.assertEqual('2.0.0', resolver.resolve('', ['v1.99.99']))
+
+    def test_manual_version_wins(self):
+        self.assertEqual('1.2.0', resolver.resolve('1.2.0', ['v1.0.4']))
+        self.assertEqual('preview-7.50', resolver.resolve('preview-7.50', ['v1.0.4']))
 
 if __name__ == '__main__':
     unittest.main()

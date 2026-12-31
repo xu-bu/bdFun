@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '版本号：preview-5.1 或 1.1.0；留空则自动取下一个 preview 版本'
+        description: '版本号：1.1.0 或 preview-7.50；留空则自动取下一个正式版本'
         required: false
         type: string
       notes:

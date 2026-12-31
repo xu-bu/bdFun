@@ -1,14 +1,15 @@
 # Release 发布与自动更新
 
 推送到 `main`（且改动涉及应用源码）会自动触发 Android 手动发布工作流：按已有
-`vpreview-y.z` 标签自动递增到下一个未占用版本，构建签名 APK 并创建 `v版本号` 标签和
+`vx.y.z` 正式版标签末位加一（第一个正式版是 `v1.0.0`，99 向前进位），构建签名 APK 并创建 `v版本号` 标签和
 GitHub Release，无需人工填写版本。仅改 `.github/`、`docs/`、`tools/` 或 Markdown 的提交
 不触发发布，避免元数据提交刷 tag；同分支发布串行执行，不会并发抢占标签。
 
 也可 Actions → Android 手动发布 → 选择分支 → 填写 `version` 手动发布；留空同样自动取下一个
-preview 版本。已经存在的标签拒绝覆盖。不必修改源码版本或预建 tag。
+正式版本；升中间位（如 1.1.0）或发 preview 需要手动填写。已经存在的标签拒绝覆盖。不必修改源码版本或预建 tag。
 
 版本规则：`preview-y.z` 或 `x.y.z`；y/z 为 0..99，x 为 0..999，禁止前导零。
+自动编号只看本仓库的标签；上游 `QxTeak/bdFun` 也有 `v1.x`，不要用 `git push --tags` 把它们推上来，否则编号会接着上游跳。
 versionCode = x×10000+y×100+z，preview 的 x=0。例如 preview-5.0=500，1.1.0=10100。
 本地构建可用 `bash ./gradlew :app:assembleRelease -PreleaseVersion=1.1.0`。
 BUILD_STAMP 仍记录构建时刻，debug 仍增加 -debug 后缀。
@@ -25,7 +26,7 @@ API Key 仅供 Actions 使用，不编译进 APK。四项签名配置缺一即�
 构建运行 domain/infra-bili/app JVM 测试及 R8 release，校验签名；公开 Release 只附 APK 与
 SHA256SUMS。R8 mapping.txt 约 140MB，仅上传为 CI artifact（保留 30 天）用于崩溃反混淆，
 不再放进公开 Release 拖慢下载。
-preview 自动标记 prerelease，正式版本发布为 stable。push 到 main 自动发布 preview，PR 不自动发布。
+preview 自动标记 prerelease，正式版本发布为 stable。push 到 main 自动发布正式版，PR 不自动发布。
 
 客户端：更新检查固定指向本仓库 `xu-bu/bdFun`（发布源常量在 `core:domain/update/UpdateSources.kt`），
 旧上游 `QxTeak/bdFun` 的下载链接仍被兼容，避免历史 Release 失效。设置 → 关于 → 点击顶部图标/名称/版本身份区，

@@ -316,4 +316,5 @@ gradlew.bat :app:assembleDebug            # 最终必须过
 ### 10.11 更新与发布
 
 - 应用内更新读取 GitHub Release；版本规则在 `core/domain/update`。发布只创建新标签，不覆盖已有标签。
+- 推送 `main` 自动发正式版：从 `1.0.0` 起末位加一；想升中间位（如 `1.1.0`）就手动运行发布工作流并填版本号。
 - 关于页显示的 commit 和编译时间由 Gradle 生成，不要手写。
