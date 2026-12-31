@@ -7,7 +7,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -19,12 +18,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 @Composable
-internal fun androidx.compose.foundation.layout.RowScope.HomeSearchEditor(search: HomeTopBarSearch, actions: HomeTopBarActions) {
+internal fun androidx.compose.foundation.layout.RowScope.HomeSearchEditor(
+    search: HomeTopBarSearch, actions: HomeTopBarActions, focusRequester: FocusRequester,
+) {
     val searchResultsVisible = search.resultsVisible
     val searchQuery = search.query
     val onQueryChange = actions.onQueryChange
     val onSubmitSearch = actions.onSubmitSearch
-    val focusRequester = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(searchResultsVisible) {

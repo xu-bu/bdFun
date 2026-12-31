@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.ui.*
+import com.aritxonly.teak.common.interaction.blockTouches
 import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.aritxonly.teak.common.navigation.TeakPagerTabs
 import com.aritxonly.teak.common.search.TeakSearchTransitionDefaults
@@ -71,6 +72,8 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
         }
         // 和原独立窗口一致：不采样底层空间页背景，避免把头图带进搜索材质。
         CompositionLocalProvider(LocalTeakBackdrop provides null) {
+            // 原来是独立窗口，天然不会点穿；改成同窗口后，空白处的点击要在这里接住。
+            Box(Modifier.fillMaxSize().blockTouches(true))
             Column(
                 Modifier.fillMaxSize()
                     .background(MiuixTheme.colorScheme.background)

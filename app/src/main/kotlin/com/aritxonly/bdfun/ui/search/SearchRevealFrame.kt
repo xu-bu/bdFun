@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.aritxonly.teak.common.interaction.blockTouches
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -53,6 +54,8 @@ internal fun SearchRevealFrame(
                 .then(revealLayer)
                 .background(colors.background),
         ) {
+            // 背景只负责画，不拦触摸：顶栏空隙等没有控件的地方要在这里接住，不能点到下面的首页视频。
+            Box(Modifier.matchParentSize().blockTouches(true))
             Box(
                 modifier = Modifier
                     .fillMaxSize()
