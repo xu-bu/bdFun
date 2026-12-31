@@ -27,9 +27,10 @@ fun playbackProgressDecision(positionMs: Long, durationMs: Long): ProgressSaveDe
     durationMs > 0 && positionMs > durationMs - 5000L -> ProgressSaveDecision.Clear
     else -> ProgressSaveDecision.Write
 }
-fun playbackProgressEvictions(entries: Map<String, String?>): List<String> {
+/** 超过 500 条时按时间戳淘汰到 400 条；[timestampIndex] 是时间戳在 CSV 里的位置。 */
+fun playbackProgressEvictions(entries: Map<String, String?>, timestampIndex: Int = 2): List<String> {
     if (entries.size <= 500) return emptyList()
-    return entries.entries.sortedBy { it.value?.split(",")?.getOrNull(2)?.toLongOrNull() ?: 0L }
+    return entries.entries.sortedBy { it.value?.split(",")?.getOrNull(timestampIndex)?.toLongOrNull() ?: 0L }
         .take((entries.size - 400).coerceAtLeast(0)).map { it.key }
 }
 

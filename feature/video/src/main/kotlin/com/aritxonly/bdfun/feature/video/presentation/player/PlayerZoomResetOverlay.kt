@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -32,8 +38,18 @@ fun BoxScope.PlayerZoomResetOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Bo
     var videoScale by ui.videoScale
     var videoRotation by ui.videoRotation
     var videoOffset by ui.videoOffset
-    // 全屏：完整复刻官方横屏 UI（顶部状态/互动，底部控制）
-    if (videoScale > 1.01f || videoScale < 0.99f || kotlin.math.abs(videoRotation) > 0.5f) {
+    val controlsVisible by ui.controlsVisible
+    // 全屏会自动恢复上次的缩放，按钮不能一直挡着画面：刚变化后显示几秒，之后跟着控件出现。
+    var recentlyChanged by remember { mutableStateOf(false) }
+    LaunchedEffect(ui) {
+        snapshotFlow { Triple(ui.videoScale.floatValue, ui.videoRotation.floatValue, ui.videoOffset.value) }.collectLatest {
+            recentlyChanged = true
+            delay(3_000)
+            recentlyChanged = false
+        }
+    }
+    val zoomed = videoScale > 1.01f || videoScale < 0.99f || abs(videoRotation) > 0.5f
+    if (zoomed && (!fullscreen || controlsVisible || recentlyChanged)) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

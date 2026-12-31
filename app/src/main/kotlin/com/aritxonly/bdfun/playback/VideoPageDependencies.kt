@@ -21,6 +21,7 @@ internal class VideoPageDependencies(
     val log: (String, String) -> Unit,
     val comments: CommentDependencies,
     val castSession: CastSessionController,
+    val zoom: com.aritxonly.bdfun.core.domain.VideoZoomStorage,
 ) {
     val downloads get() = downloadsProvider()
     val sentHistory get() = sentHistoryProvider()

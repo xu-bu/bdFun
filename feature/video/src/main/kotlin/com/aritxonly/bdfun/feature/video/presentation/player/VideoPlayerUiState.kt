@@ -45,6 +45,7 @@ class VideoPlayerUiStateHolder(initialSpeed: Float, initialAutoPlayNext: Boolean
     val boostSpeed = mutableFloatStateOf(2.5f)
     val videoScale = mutableFloatStateOf(1f)
     val videoRotation = mutableFloatStateOf(0f)
+    /** 手动移动画面的距离，按画面宽高的比例存（不是像素）。 */
     val videoOffset = mutableStateOf(Offset.Zero)
     val frameMs = mutableLongStateOf(0L)
     /** 常显进度条用的位置/总长：由进度轮询写入，只在绘制阶段读取，不触发播放器重组。 */

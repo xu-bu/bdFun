@@ -23,4 +23,5 @@ data class VideoPictureSettings(
     val hotDanmakuStrokeDp: Float = 1.5f,
     val hotDanmakuTextScale: Float = 1f,
     val danmakuOpacity: Float = 1f,
+    val showViewerCount: Boolean = true,
 )

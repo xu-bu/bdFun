@@ -150,6 +150,20 @@ class VideoMetadataStateHolderTest {
         gate.complete(Unit); job.join()
         assertEquals(2L, holder.state.value.onlineCount)
     }
+    @Test fun failedOnlineRefreshKeepsLastCountButNewPageClearsIt() = runBlocking {
+        val fake = Fake()
+        val holder = VideoMetadataStateHolder(fake)
+        holder.loadOnline(1, 5)
+        fake.online = { Outcome.Success(0L to "") }
+        holder.loadOnline(1, 5, refresh = true)
+        assertEquals("5", holder.state.value.onlineText)
+        fake.online = { Outcome.Success(8L to "8") }
+        holder.loadOnline(1, 5, refresh = true)
+        assertEquals("8", holder.state.value.onlineText)
+        fake.online = { Outcome.Success(0L to "") }
+        holder.loadOnline(1, 6)
+        assertEquals("", holder.state.value.onlineText)
+    }
     @Test fun absentRelationRetainsDetailFallback() = runBlocking {
         val holder = VideoMetadataStateHolder(Fake())
         var followed = false

@@ -254,7 +254,7 @@ gradlew.bat :app:assembleDebug            # 最终必须过
 - 播放进度沿用 `playback_progress` 的键与 CSV 格式；磁盘缓存键见 `playbackCacheKeys`。
 - 点播缓冲走 `VideoBufferProvider`，设计见 `docs/BUFFERING_DESIGN.md`；`DEFAULT_ADAPTIVE_BUFFERING` 默认关闭。
 - 空降助手：`sponsor_skip_mode` 0 关闭 / 1 提示 / 2 自动。数据来自 BiliFlashDrop 社区节点，只发送 BV 号哈希前 4 位，请求不带也不接收 Cookie。
-- 播放器角落：右上角是弱网提示，右下角是空降助手与缓存命中提示，新提示不要叠上去。
+- 播放器角落：右上角是弱网提示，右下角是空降助手与缓存命中提示，紧贴底边的是在看人数（控件弹出时隐藏），新提示不要叠上去。
 
 ### 10.3 弹幕
 

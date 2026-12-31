@@ -40,6 +40,7 @@ internal fun rememberPlayerRenderPorts(
             settings.danmakuStroke,
             hotDanmakuTextScale = if (presentation.fullscreen) settings.danmakuScaleFullscreen else settings.danmakuScaleInline,
             danmakuOpacity = settings.danmakuOpacity,
+            showViewerCount = settings.showViewerCount,
         ),
         surface = rememberPlayerSurfaceSlots(),
         buffering = PlayerBufferingPorts(

@@ -57,6 +57,7 @@ fun BindPlayerPresentationSetup(
         videoRotation = 0f
         videoOffset = Offset.Zero
     }
+    BindPlayerZoomMemory(bvid, fullscreenInfo.currentCid, fullscreen && !presentation.pictureInPicture, ui, ports.zoom)
 
 }
 

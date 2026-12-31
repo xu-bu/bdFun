@@ -4,11 +4,15 @@ import kotlinx.coroutines.launch
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import kotlinx.coroutines.delay
 import com.aritxonly.bdfun.feature.video.application.VideoCacheEntry
 import com.aritxonly.bdfun.feature.video.application.forPlaybackPart
+
+private const val ONLINE_REFRESH_MS = 60_000L
 
 @Composable
 fun LoadInitialVideo(
@@ -137,11 +141,18 @@ fun BindVideoPageMetadata(
     interactionController: com.aritxonly.bdfun.feature.video.application.VideoInteractionStateHolder,
     ui: VideoDetailUiStateHolder,
 ) {
-    // 当前同时观看人数
-    LaunchedEffect(detail?.aid, currentCid) {
+    // 当前同时观看人数：页面可见时每分钟更新，切到后台就停。
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(detail?.aid, currentCid, lifecycleOwner) {
         val d = detail ?: return@LaunchedEffect
         if (d.aid <= 0 || currentCid <= 0) return@LaunchedEffect
         metadataController.loadOnline(d.aid, currentCid)
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(ONLINE_REFRESH_MS)
+                metadataController.loadOnline(d.aid, currentCid, refresh = true)
+            }
+        }
     }
 
     // 官方字幕轨：切分 P 后重新拉，默认关闭。

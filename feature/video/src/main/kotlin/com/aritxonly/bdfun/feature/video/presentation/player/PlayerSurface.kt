@@ -16,10 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.viewinterop.AndroidView
+import com.aritxonly.bdfun.core.domain.VIDEO_ZOOM_MAX
+import com.aritxonly.bdfun.core.domain.VIDEO_ZOOM_MIN
 import com.aritxonly.bdfun.core.model.video.SponsorSegment
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 
@@ -89,8 +92,8 @@ private fun playerPictureTransform(ui: VideoPlayerUiStateHolder): Modifier {
             scaleX = (if (fsMirror) -1f else 1f) * videoScale
             scaleY = videoScale
             rotationZ = videoRotation
-            translationX = videoOffset.x
-            translationY = videoOffset.y
+            translationX = videoOffset.x * size.width
+            translationY = videoOffset.y * size.height
         }
         .pointerInput(Unit) {
             awaitEachGesture {
@@ -101,9 +104,9 @@ private fun playerPictureTransform(ui: VideoPlayerUiStateHolder): Modifier {
                         val zoom = event.calculateZoom()
                         val pan = event.calculatePan()
                         val rotation = event.calculateRotation()
-                        videoScale = (videoScale * zoom).coerceIn(0.4f, 3f)
+                        videoScale = (videoScale * zoom).coerceIn(VIDEO_ZOOM_MIN, VIDEO_ZOOM_MAX)
                         videoRotation += rotation
-                        videoOffset += pan
+                        videoOffset += Offset(pan.x / size.width, pan.y / size.height)
                         event.changes.forEach { it.consume() }
                     }
                     if (event.changes.none { it.pressed }) break

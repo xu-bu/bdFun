@@ -44,9 +44,11 @@ class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) 
         if (version == locationRevision) mutableState.update { it.copy(ipLocation = location) }
     }
 
-    suspend fun loadOnline(aid: Long, cid: Long) {
+    /** [refresh] 是同一分 P 的定时更新：偶尔取不到时保留上次的人数，不让它闪没。 */
+    suspend fun loadOnline(aid: Long, cid: Long, refresh: Boolean = false) {
         val version = ++onlineRevision
         val online = repository.online(aid, cid).valueOr(0L to "")
+        if (refresh && online.first <= 0L && online.second.isBlank()) return
         if (version == onlineRevision) mutableState.update { it.copy(onlineCount = online.first, onlineText = online.second) }
     }
 

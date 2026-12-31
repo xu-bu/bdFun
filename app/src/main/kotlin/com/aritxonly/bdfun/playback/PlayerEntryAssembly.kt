@@ -13,7 +13,7 @@ internal fun rememberPlayerEntryPorts(): PlayerEntryPorts {
         rememberPlayerExitHooks(), rememberPlayerDiagnostics(),
         PlayerEngineSettings({ settings.backgroundPlay }, { settings.loudnessEq },
             { settings.boostDefaultSpeed }, { page.consumeAutoPlay(settings.autoPlay) }, { settings.resumePlayback },
-            { settings.autoPlayNext = it }))
+            { settings.autoPlayNext = it }), dependencies.zoom)
     return PlayerEntryPorts(
         createPlayback = { dependencies.createPlayback(context, runCatching { settings.decoderMode }.getOrDefault(0)) },
         tracking = { dependencies.controllers.tracking() },

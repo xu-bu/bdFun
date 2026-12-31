@@ -14,6 +14,7 @@ class PlayerEnginePorts(
     val page: PlayerPageHost, val background: ForegroundPlaybackAttachment,
     val progress: PlaybackProgressRepository, val exit: PlayerExitHooks,
     val diagnostics: PlayerDiagnostics, val settings: PlayerEngineSettings,
+    val zoom: com.aritxonly.bdfun.core.domain.VideoZoomStorage,
 )
 
 /** 原remember初始化键和读取时机由入口保留，app只提供既有平台和设置接线。 */
