@@ -16,6 +16,7 @@ interface VideoMetadataRepository {
     suspend fun relation(mid: Long): Outcome<Int?>
     suspend fun followers(mid: Long): Outcome<Long>
     suspend fun videoCount(mid: Long): Outcome<Long>
+    suspend fun ipLocation(mid: Long): Outcome<String>
     suspend fun online(aid: Long, cid: Long): Outcome<Pair<Long, String>>
     suspend fun subtitles(aid: Long, cid: Long): Outcome<List<SubtitleTrack>>
     suspend fun subtitleCues(url: String): Outcome<List<SubtitleCue>>

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 data class VideoMetadataContent(
     val detail: VideoDetail?, val video: VideoItem, val metaReady: Boolean,
     val upFollowers: Long, val upVideos: Long, val onlineCount: Long, val onlineText: String,
+    val ipLocation: String = "",
 )
 class VideoMetadataActions(
     val toggleFollow: () -> Unit, val toggleDislike: () -> Unit,

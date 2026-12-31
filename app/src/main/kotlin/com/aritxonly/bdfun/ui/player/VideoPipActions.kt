@@ -80,9 +80,12 @@ private fun pipAction(activity: Activity, title: String, action: String, request
     return RemoteAction(icon, title, title, intent)
 }
 
-/** 按钮图标在代码里绘制：Material 没有 15 秒图标，矢量图里也画不出可靠的数字。 */
+/**
+ * 按钮图标在代码里绘制：Material 没有 15 秒图标，矢量图里也画不出可靠的数字。
+ * 小窗按钮的外框大小由系统决定，应用只能给图标：图形要画满整张画布，留白会让按钮显得更小。
+ */
 private fun pipIcon(draw: Canvas.(Paint, Float) -> Unit): Icon {
-    val size = 96
+    val size = 144
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     Canvas(bitmap).draw(paint, size.toFloat())
@@ -91,12 +94,12 @@ private fun pipIcon(draw: Canvas.(Paint, Float) -> Unit): Icon {
 
 /** 顶部留缺口的圆形箭头 + 中间的「15」；后退箭头逆时针，前进箭头顺时针。 */
 private fun seekIcon(forward: Boolean) = pipIcon { paint, s ->
-    val inset = s * 0.14f
+    val inset = s * 0.06f
     val radius = (s - inset * 2) / 2f
     val cx = s / 2f
     val cy = s / 2f
     paint.style = Paint.Style.STROKE
-    paint.strokeWidth = s * 0.07f
+    paint.strokeWidth = s * 0.08f
     paint.strokeCap = Paint.Cap.ROUND
     drawArc(RectF(inset, inset, s - inset, s - inset), -70f, 320f, false, paint)
     // 箭头放在缺口一侧，沿旋转方向指向缺口。
@@ -107,7 +110,7 @@ private fun seekIcon(forward: Boolean) = pipIcon { paint, s ->
     val ty = if (forward) cos(angle).toFloat() else -cos(angle).toFloat()
     val nx = cos(angle).toFloat()
     val ny = sin(angle).toFloat()
-    val head = s * 0.16f
+    val head = s * 0.15f
     paint.style = Paint.Style.FILL
     drawPath(Path().apply {
         moveTo(ex + tx * head, ey + ty * head)
@@ -115,7 +118,7 @@ private fun seekIcon(forward: Boolean) = pipIcon { paint, s ->
         lineTo(ex - nx * head * 0.6f, ey - ny * head * 0.6f)
         close()
     }, paint)
-    paint.textSize = s * 0.32f
+    paint.textSize = s * 0.42f
     paint.typeface = Typeface.DEFAULT_BOLD
     paint.textAlign = Paint.Align.CENTER
     drawText("15", cx, cy - (paint.descent() + paint.ascent()) / 2f, paint)
@@ -123,14 +126,14 @@ private fun seekIcon(forward: Boolean) = pipIcon { paint, s ->
 
 private fun playIcon() = pipIcon { paint, s ->
     drawPath(Path().apply {
-        moveTo(s * 0.34f, s * 0.24f)
-        lineTo(s * 0.78f, s * 0.5f)
-        lineTo(s * 0.34f, s * 0.76f)
+        moveTo(s * 0.18f, s * 0.08f)
+        lineTo(s * 0.92f, s * 0.5f)
+        lineTo(s * 0.18f, s * 0.92f)
         close()
     }, paint)
 }
 
 private fun pauseIcon() = pipIcon { paint, s ->
-    drawRoundRect(RectF(s * 0.28f, s * 0.24f, s * 0.42f, s * 0.76f), s * 0.03f, s * 0.03f, paint)
-    drawRoundRect(RectF(s * 0.58f, s * 0.24f, s * 0.72f, s * 0.76f), s * 0.03f, s * 0.03f, paint)
+    drawRoundRect(RectF(s * 0.17f, s * 0.1f, s * 0.4f, s * 0.9f), s * 0.05f, s * 0.05f, paint)
+    drawRoundRect(RectF(s * 0.6f, s * 0.1f, s * 0.83f, s * 0.9f), s * 0.05f, s * 0.05f, paint)
 }

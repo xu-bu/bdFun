@@ -70,6 +70,7 @@ private fun mapSpaceProfile(payloads: SpacePayloadsDto, likes: Long): UserProfil
             levelExp = info.optLong("level_exp", 0L),
             nextLevelExp = info.optLong("next_level_exp", 0L),
         ),
+        ipLocation = readSpaceIpLocation(appSpace),
     )
 }
 

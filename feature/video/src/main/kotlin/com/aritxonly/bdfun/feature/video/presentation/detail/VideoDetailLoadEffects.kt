@@ -116,6 +116,8 @@ fun BindVideoAuthor(
         ui.metaReady.value = true
     }
 
+    LaunchedEffect(detail?.ownerMid) { metadataController.loadAuthorLocation(detail?.ownerMid ?: 0L) }
+
     // 粉丝接口偶发很慢时，最多等一小会儿就让下方信息一起出现，避免页面长时间空着。
     LaunchedEffect(detail?.bvid) {
         if (detail == null) {

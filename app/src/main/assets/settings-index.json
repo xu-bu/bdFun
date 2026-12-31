@@ -571,7 +571,7 @@
           {
             "pref_name": "show_ip_location",
             "type": "switch",
-            "title": "显示评论 IP 属地",
+            "title": "显示评论和 UP 主 IP 属地",
             "default": true
           }
         ]

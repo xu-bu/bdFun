@@ -12,6 +12,7 @@ class BiliVideoMetadataRepository(private val backend: BiliBackend) : VideoMetad
     override suspend fun relation(mid: Long) = biliOutcome { backend.relation(mid) }
     override suspend fun followers(mid: Long) = biliOutcome { backend.relationStat(mid).second }
     override suspend fun videoCount(mid: Long) = biliOutcome { backend.upVideoCount(mid) }
+    override suspend fun ipLocation(mid: Long) = biliOutcome { backend.userIpLocation(mid) }
     override suspend fun online(aid: Long, cid: Long) = biliOutcome { backend.onlineTotal(aid, cid) }
     override suspend fun subtitles(aid: Long, cid: Long) = biliOutcome { backend.subtitles(aid, cid) }
     override suspend fun subtitleCues(url: String) = biliOutcome { backend.subtitleCues(url) }

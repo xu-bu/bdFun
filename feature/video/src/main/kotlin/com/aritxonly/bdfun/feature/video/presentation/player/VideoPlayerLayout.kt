@@ -73,6 +73,7 @@ fun VideoPlayerLayout(
         if (!audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
         PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs)
         PlayerCacheHitBadge(playback, fullscreen, presentation.pictureInPicture)
+        PlayerPipProgressBar(ui, presentation.pictureInPicture, ports.picture.accentColor)
 
         PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, positionMs)
 

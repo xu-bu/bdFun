@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.teak.common.icons.AppGlyph
@@ -36,6 +37,8 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
     val upFollowers = content.upFollowers
     val upVideos = content.upVideos
     val followed = interaction.followed
+    val location = content.ipLocation.takeIf { it.isNotBlank() && appearance.showIpLocation }
+        ?.let { " · IP $it" }.orEmpty()
     Row(verticalAlignment = Alignment.CenterVertically) {
         slots.avatar(
             detail?.ownerFace ?: video.ownerFace,
@@ -67,10 +70,11 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
                     else -> detail?.ownerSign.orEmpty().ifBlank {
                         detail?.tname.orEmpty().ifEmpty { "UP 主" }
                     }
-                },
+                } + location,
                 color = colors.onBackgroundVariant,
                 fontSize = 11.sp,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.offset(x = 1.dp),
             )
         }

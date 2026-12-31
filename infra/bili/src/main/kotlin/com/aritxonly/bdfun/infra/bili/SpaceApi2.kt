@@ -215,17 +215,5 @@ internal suspend fun BiliApiContext.userBrief(mid: Long): Pair<String, String>? 
     }.getOrNull()
 }
 
-internal suspend fun BiliApiContext.userIpLocation(mid: Long): String = withContext(Dispatchers.IO) {
-    cancellableCatching {
-        val data = dataRequest(
-            "/x/space/wbi/acc/info",
-            mapOf(
-                "mid" to mid.toString(),
-                "web_location" to "1550101",
-            ),
-            signed = true,
-            referer = "https://space.bilibili.com/$mid",
-        )
-        readSpaceIpLocation(data)
-    }.getOrDefault("")
-}
+/** 网页资料接口不下发 IP 属地，只有 App 空间接口有；失败时返回空串。 */
+internal suspend fun BiliApiContext.userIpLocation(mid: Long): String = readSpaceIpLocation(spaceAppPayload(mid))

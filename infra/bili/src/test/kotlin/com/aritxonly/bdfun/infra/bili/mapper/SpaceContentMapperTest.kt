@@ -26,6 +26,17 @@ class SpaceContentMapperTest {
         assertNull(mapSpaceVideo(JSONObject()) { it })
     }
 
+    /** 自己构造的结构探针，不是真实响应；字段名依据公开客户端对 `/x/v2/space` 的解析。 */
+    @Test fun ipLocationComesFromLocationTagWithoutPrefix() {
+        assertEquals("", readSpaceIpLocation(null))
+        assertEquals("上海", readSpaceIpLocation(JSONObject("""{"card":{"space_tag":[
+            {"type":"school","title":"某大学"},{"type":"location","title":"IP属地：上海"}]}}""")))
+        // 主标签里没有属地时看 space_tag_bottom；其它类型的标签不能当成属地。
+        assertEquals("日本", readSpaceIpLocation(JSONObject("""{"card":{"space_tag":[
+            {"type":"school","title":"某大学"}],"space_tag_bottom":[{"type":"location","title":"IP属地:日本"}]}}""")))
+        assertEquals("", readSpaceIpLocation(JSONObject("""{"card":{"space_tag":[{"type":"school","title":"某大学"}]}}""")))
+    }
+
     @Test fun collectionsPreserveSeasonsThenSeriesAndDoNotIntroduceDeduplication() {
         val result = mapSpaceCollections(JSONObject("""{"items_lists":{
             "seasons_list":[{"meta":{"season_id":7,"name":"season","cover":"//img/s.jpg"}},

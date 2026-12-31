@@ -62,7 +62,10 @@ fun PlayerSurface(
                 if (boosting) boostSpeed else speed, Modifier.fillMaxSize(), fullscreen, hot, ui.danmakuHit)
         }
 
-        PlayerAlwaysProgress(ui, fullscreen, picture.progressBarMode, picture.accentColor)
+        // 小窗里改由 PlayerPipProgressBar 显示，避免叠两条。
+        if (!presentation.pictureInPicture) {
+            PlayerAlwaysProgress(ui, fullscreen, picture.progressBarMode, picture.accentColor)
+        }
         PlayerHotDanmakuOverlay(ui, fullscreen, picture, danmakuVisible)
         if (sponsor != null) {
             PlayerSponsorOverlay(sponsor, fullscreen, picture.accentColor) { segment ->

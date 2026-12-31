@@ -12,12 +12,14 @@ data class VideoMetadataState(
     val onlineCount: Long = 0, val onlineText: String = "",
     val subtitles: List<SubtitleTrack> = emptyList(), val selectedSubtitle: SubtitleTrack? = null,
     val subtitleCues: List<SubtitleCue> = emptyList(),
+    val ipLocation: String = "",
 )
 
 class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) {
     private val mutableState = MutableStateFlow(VideoMetadataState())
     val state = mutableState.asStateFlow()
     private var authorRevision = 0L
+    private var locationRevision = 0L
     private var pageRevision = 0L
     private var subtitleRevision = 0L
     private var onlineRevision = 0L
@@ -30,6 +32,16 @@ class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) 
         val followers = repository.followers(mid).valueOr(0L)
         val videos = repository.videoCount(mid).valueOr(0L)
         if (version == authorRevision) mutableState.update { it.copy(followers = followers, videos = videos) }
+    }
+
+    /** UP 主 IP 属地，与粉丝数分开请求：App 空间接口较慢，不能拖住作者栏。 */
+    suspend fun loadAuthorLocation(mid: Long) {
+        val version = ++locationRevision
+        // 换了作者先清空，避免把上一位的属地挂在新作者名下。
+        mutableState.update { it.copy(ipLocation = "") }
+        if (mid <= 0L) return
+        val location = repository.ipLocation(mid).valueOr("")
+        if (version == locationRevision) mutableState.update { it.copy(ipLocation = location) }
     }
 
     suspend fun loadOnline(aid: Long, cid: Long) {

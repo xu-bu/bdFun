@@ -12,6 +12,8 @@ data class UserProfile(
     val stats: UserProfileStats = UserProfileStats(),
     val decoration: UserProfileDecoration = UserProfileDecoration(),
     val experience: UserProfileExperience = UserProfileExperience(),
+    /** IP 属地地名，不带「IP属地：」前缀；没拿到为空。 */
+    val ipLocation: String = "",
 ) {
     val follower get() = stats.follower
     val following get() = stats.following

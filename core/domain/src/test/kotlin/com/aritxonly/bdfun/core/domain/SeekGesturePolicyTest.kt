@@ -11,11 +11,11 @@ class SeekGesturePolicyTest {
     @Test fun windowDragIsFineEnoughForFiveSecondAdjustment() {
         val duration = 600_000L // 10 分钟
         val fullWindow = SeekGesturePolicy.windowDragDelta(1f, duration)
-        assertEquals(72_000L, fullWindow)
-        // 五秒约拖过 7% 屏宽，仍够秒级微调。
+        assertEquals(108_000L, fullWindow)
+        // 五秒约拖过 4.6% 屏宽，仍够秒级微调。
         val fiveSeconds = 5_000L
         val fraction = fiveSeconds.toFloat() / fullWindow
-        assertTrue(fraction in 0.06f..0.08f)
+        assertTrue(fraction in 0.04f..0.06f)
     }
 
     @Test fun seekLookClampsAndDirectionFollowsDrag() {

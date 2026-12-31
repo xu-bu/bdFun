@@ -56,7 +56,8 @@ private fun VideoScreenMetadata(
     val interactionState = content.interaction
     val metadata = slots.metadata()
     VideoMetadataSection(
-        VideoMetadataContent(detail, video, metaReady, upFollowers, upVideos, onlineCount, onlineText),
+        VideoMetadataContent(detail, video, metaReady, upFollowers, upVideos, onlineCount, onlineText,
+            ipLocation = content.metadata.ipLocation),
         interactionState, description,
         actions,
         appearance = metadata.appearance, slots = metadata.slots,

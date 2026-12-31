@@ -18,6 +18,8 @@ class VideoMetadataStateHolderTest {
         override suspend fun relation(mid: Long): Outcome<Int?> = Outcome.Success(null)
         override suspend fun followers(mid: Long): Outcome<Long> = Outcome.Success(100)
         override suspend fun videoCount(mid: Long): Outcome<Long> = Outcome.Success(20)
+        var location: suspend (Long) -> Outcome<String> = { Outcome.Success("") }
+        override suspend fun ipLocation(mid: Long) = location(mid)
         override suspend fun online(aid: Long, cid: Long) = online(cid)
         override suspend fun subtitles(aid: Long, cid: Long): Outcome<List<SubtitleTrack>> = Outcome.Success(listOf(track))
         override suspend fun subtitleCues(url: String): Outcome<List<SubtitleCue>> {
@@ -57,6 +59,20 @@ class VideoMetadataStateHolderTest {
         assertTrue(holder.danmakuModeration.recall(9, item.copy(self = true)))
         assertEquals(1, calls)
         assertEquals(setOf(9L to 18L), holder.danmakuModeration.state.value.recalled)
+    }
+
+    @Test fun lateAuthorLocationNeverShowsUnderTheNextAuthor() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val fake = Fake().apply { location = { mid -> if (mid == 1L) gate.await(); Outcome.Success("地区$mid") } }
+        val holder = VideoMetadataStateHolder(fake)
+        val old = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadAuthorLocation(1) }
+        holder.loadAuthorLocation(2)
+        gate.complete(Unit); old.join()
+        assertEquals("地区2", holder.state.value.ipLocation)
+        // 新作者请求失败时不能留着上一位的属地。
+        fake.location = { Outcome.Failure(AppError.Network("离线")) }
+        holder.loadAuthorLocation(3)
+        assertEquals("", holder.state.value.ipLocation)
     }
 
     @Test fun invalidReportNeverReachesRepository() = runBlocking {

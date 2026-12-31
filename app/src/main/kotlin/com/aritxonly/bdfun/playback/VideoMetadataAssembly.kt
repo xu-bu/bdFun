@@ -43,5 +43,6 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
             activity = context.findHostActivity(),
         )
     }
-    return VideoMetadataAssembly(VideoMetadataAppearance(BrandPink, icons), slots)
+    return VideoMetadataAssembly(VideoMetadataAppearance(BrandPink, icons,
+        com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showIpLocation), slots)
 }

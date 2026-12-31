@@ -58,11 +58,18 @@ internal fun SpaceProfileDetails(
 
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "UID：$mid",
+            text = spaceIdentityLine(mid, profile?.ipLocation.orEmpty()),
             color = colors.onBackgroundVariant,
             fontSize = 10.5.sp,
         )
     }
+}
+
+/** 「UID：1　IP属地：上海」；没拿到属地或设置里关闭时只有 UID。竖屏与宽屏共用。 */
+@Composable
+internal fun spaceIdentityLine(mid: Long, ipLocation: String): String {
+    val show = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showIpLocation
+    return if (show && ipLocation.isNotBlank()) "UID：$mid　IP属地：$ipLocation" else "UID：$mid"
 }
 
 @Composable

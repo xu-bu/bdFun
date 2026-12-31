@@ -257,7 +257,7 @@ window.SETTINGS_CATALOG = [
             "pref_name": "boost_default_speed",
             "type": "dropdown",
             "title": "长按默认倍率",
-            "default": 3,
+            "default": 2,
             "options": [
               {
                 "title": "1.5×",
@@ -572,7 +572,7 @@ window.SETTINGS_CATALOG = [
           {
             "pref_name": "show_ip_location",
             "type": "switch",
-            "title": "显示评论 IP 属地",
+            "title": "显示评论和 UP 主 IP 属地",
             "default": true
           }
         ]
@@ -586,14 +586,6 @@ window.SETTINGS_CATALOG = [
       {
         "title": "首页推荐",
         "settings": [
-          {
-            "pref_name": "home_channels",
-            "type": "action",
-            "title": "首页频道",
-            "subtitle": "选择首页显示的频道，推荐始终开启",
-            "storage": "none",
-            "default": ""
-          },
           {
             "pref_name": "home_card_style",
             "type": "dropdown",
@@ -650,7 +642,7 @@ window.SETTINGS_CATALOG = [
             "pref_name": "dynamic_auto_play",
             "type": "switch",
             "title": "动态视频自动播放",
-            "default": true
+            "default": false
           },
           {
             "pref_name": "dynamic_auto_play_quality",
@@ -800,13 +792,6 @@ window.SETTINGS_CATALOG = [
             "pref_name": "help",
             "type": "action",
             "title": "帮助中心",
-            "storage": "none",
-            "default": ""
-          },
-          {
-            "pref_name": "donation",
-            "type": "action",
-            "title": "捐赠",
             "storage": "none",
             "default": ""
           },
