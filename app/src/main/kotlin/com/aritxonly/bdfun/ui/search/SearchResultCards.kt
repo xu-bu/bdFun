@@ -144,7 +144,7 @@ internal fun SearchResultRow(
                     modifier = Modifier.weight(1f),
                 )
                 // 右下角：稍后再看 / 缓存（原来缓存按钮盖在封面右上角）
-                VideoCardActionButtons(video, { enqueueVideoCache(context, scope, video) })
+                VideoCardActionButtons(video, { enqueueVideoCache(context, scope, video) }, compact = true)
             }
         }
     }

@@ -31,32 +31,33 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 视频卡片信息区右下角的「稍后再看 / 缓存」按钮：放在文字区，不再盖住封面。
  * 稍后再看图标与播放器「更多」面板一致（SearchDevice）。
+ * [compact]：行高锁成封面高度的列表（相关推荐、搜索）和三个按钮并排的收藏卡片放不下大按钮，用小一档。
  */
 @Composable
 internal fun VideoCardActionButtons(
     video: VideoItem, onCache: (() -> Unit)? = null, modifier: Modifier = Modifier,
-    onUnfavorite: (() -> Unit)? = null,
+    onUnfavorite: (() -> Unit)? = null, compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-        VideoCardActionIcon(MiuixIcons.SearchDevice, "稍后再看") { addVideoToWatchLater(context, scope, video) }
-        if (onCache != null) VideoCardActionIcon(MiuixIcons.Download, "缓存", onCache)
-        if (onUnfavorite != null) VideoCardActionIcon(MiuixIcons.Delete, "取消收藏", onUnfavorite)
+        VideoCardActionIcon(MiuixIcons.SearchDevice, "稍后再看", compact) { addVideoToWatchLater(context, scope, video) }
+        if (onCache != null) VideoCardActionIcon(MiuixIcons.Download, "缓存", compact, onCache)
+        if (onUnfavorite != null) VideoCardActionIcon(MiuixIcons.Delete, "取消收藏", compact, onUnfavorite)
     }
 }
 
 @Composable
-private fun VideoCardActionIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
-    // 28dp 触摸区、16dp 图标：比封面上的旧按钮小，和 UP 名一行也不显得挤。
+private fun VideoCardActionIcon(icon: ImageVector, description: String, compact: Boolean, onClick: () -> Unit) {
+    // compact 上限 32dp：封面高 84dp，减去两行标题和播放量后只剩约 33dp。
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(if (compact) 32.dp else 36.dp)
             .clip(Capsule())
             .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, modifier = Modifier.size(16.dp), tint = MiuixTheme.colorScheme.onBackgroundVariant)
+        Icon(icon, description, modifier = Modifier.size(if (compact) 20.dp else 22.dp), tint = MiuixTheme.colorScheme.onBackgroundVariant)
     }
 }
 

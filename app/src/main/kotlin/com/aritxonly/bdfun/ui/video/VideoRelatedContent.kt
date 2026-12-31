@@ -119,7 +119,7 @@ internal fun VideoRelatedMetadata(
                     modifier = Modifier.weight(1f),
                 )
             }
-            if (onCacheVideo != null) VideoCardActionButtons(item, { onCacheVideo(item) })
+            if (onCacheVideo != null) VideoCardActionButtons(item, { onCacheVideo(item) }, compact = true)
         }
     }
 }

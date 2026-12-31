@@ -85,12 +85,14 @@ internal fun GridVideoContent(
                 }
                 if (onCacheVideo != null || onUnfavoriteVideo != null) VideoCardActionButtons(
                     video, onCacheVideo?.let { callback -> { callback(video) } },
-                    onUnfavorite = onUnfavoriteVideo?.let { callback -> { callback(video) } })
+                    onUnfavorite = onUnfavoriteVideo?.let { callback -> { callback(video) } },
+                    compact = onUnfavoriteVideo != null)
             }
         } else if (onCacheVideo != null || onUnfavoriteVideo != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 VideoCardActionButtons(video, onCacheVideo?.let { callback -> { callback(video) } },
-                    onUnfavorite = onUnfavoriteVideo?.let { callback -> { callback(video) } })
+                    onUnfavorite = onUnfavoriteVideo?.let { callback -> { callback(video) } },
+                    compact = onUnfavoriteVideo != null)
             }
         }
     }
