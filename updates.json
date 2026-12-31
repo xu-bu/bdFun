@@ -2,6 +2,15 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "v1.0.1",
+      "name": "1.0.1",
+      "code": 10001,
+      "notes": "- 新增 按视频记住全屏手动缩放，右下角显示在看人数\n- 修复 搜索栏空白处点击穿透到下面的视频\n- 维护 更新清单 v1.0.0 [skip ci]",
+      "page": "https://github.com/xu-bu/bdFun/releases/tag/v1.0.1",
+      "apk": "https://github.com/xu-bu/bdFun/releases/download/v1.0.1/bdFun-v1.0.1.apk",
+      "prerelease": false
+    },
+    {
       "tag": "v1.0.0",
       "name": "1.0.0",
       "code": 10000,
